@@ -177,6 +177,9 @@ details.manual .range .step{background:var(--bg)}
 .check input{margin-top:3px;accent-color:var(--accent)}
 .micmsg{font-size:12px;color:var(--muted);margin:0}
 .micmsg.err{color:var(--accent);font-weight:500}
+.diag{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;font-size:11.5px;color:var(--muted)}
+.diag button{font:inherit;font-weight:500;color:var(--accent);background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.diag pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;font:11.5px/1.5 ui-monospace,Menlo,Consolas,monospace}
 .summary{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .warn{font-size:13px;color:var(--accent);font-weight:500}
 .note{font-size:12px;color:var(--muted);margin:0}
@@ -227,6 +230,7 @@ details.manual .range .step{background:var(--bg)}
       <div class="micvol" id="micVolBox" hidden><div class="speed-head"><label class="lbl" for="micVol" data-t="micVol"></label><b id="micVolVal"></b></div>
         <input class="speed-range" id="micVol" type="range" min="0.1" max="1" step="0.05"></div>
       <p class="micmsg" id="micMsg"></p>
+      <div class="diag" id="diag" hidden><button type="button" id="diagMode"></button><pre id="diagOut"></pre></div>
     </div>
   </section>
 
@@ -682,9 +686,15 @@ function play(){ if (state === 'playing') return; if (state !== 'paused') { stat
 /* ---------- pitch feedback (microphone) ---------- */
 let mic = null, analyser = null, micBuf = null, micTimer = null, stats = {}, recent = [];
 let noiseFloor = 0.001;
-/* McLeod pitch method: normalized, so it works at low volume (singer farther from the phone) */
-function detectPitch(buf, sr){
-  const n = buf.length;
+/* McLeod pitch method: normalized, so it works at low volume (singer farther from the phone).
+   The input is first halved (pairs averaged): voices stay far below the new Nyquist limit, and the work drops about 4x for slower phones. */
+let dsBuf = null, lastClarity = 0;
+function detectPitch(full, srFull){
+  const half = full.length >> 1, sr = srFull / 2;
+  if (!dsBuf || dsBuf.length !== half) dsBuf = new Float32Array(half);
+  for (let i = 0; i < half; i++) dsBuf[i] = (full[2 * i] + full[2 * i + 1]) * 0.5;
+  const buf = dsBuf, n = half;
+  lastClarity = 0;
   let rms = 0; for (let i = 0; i < n; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / n);
   // adaptive gate: follow the room's quiet level, accept anything clearly above it
   noiseFloor = rms < noiseFloor ? noiseFloor * 0.8 + rms * 0.2 : Math.min(0.004, noiseFloor * 1.002); // drops fast in quiet gaps, creeps up only slowly
@@ -707,6 +717,7 @@ function detectPitch(buf, sr){
   }
   if (!peaks.length) return null;
   const top = Math.max(...peaks.map(i => nsdf[i]));
+  lastClarity = top;
   if (top < 0.6) return null; // not a clear tone (noise, breath, consonant)
   const bi = peaks.find(i => nsdf[i] >= top * 0.88);
   const a = (nsdf[bi - 1] + nsdf[bi + 1] - 2 * nsdf[bi]) / 2, b = (nsdf[bi + 1] - nsdf[bi - 1]) / 2;
@@ -779,9 +790,54 @@ function follow(raw){
 }
 const sungKeys = () => Object.entries(stats).filter(([, s]) => s.sung);
 let errBuf = [], octBuf = [], errEv = null, smC = null, gap = 0, shownCls = null, candCls = null, candN = 0;
+/* diagnostics, shown on the test address only (or with ?diag): what the phone really applied to the mic,
+   how long one detection takes, how regularly it runs, and how often a heard sound became a note */
+const DIAG = /\/test\//.test(location.pathname) || /[?&]diag/.test(location.search);
+let micFx = true; // true = echo cancellation + auto gain (normal); false = all phone processing off (use earphones)
+let dg = null;
+const dgReset = () => { dg = { ticks:0, ms:0, msMax:0, gaps:0, gapSum:0, gapMax:0, last:0, loud:0, voiced:0, clar:0, shown:0 }; };
+dgReset();
+function diagRender(){
+  if (!DIAG) return;
+  $('diag').hidden = false;
+  $('diagMode').textContent = micFx ? '마이크 보정 끄고 다시 시험 (이어폰 필수)' : '마이크 보정 켜고 다시 시험 (원래대로)';
+  const ua = navigator.userAgent, os = (ua.match(/Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+/) || ['?'])[0].replace(/_/g, '.');
+  const br = /KAKAOTALK/i.test(ua) ? '카카오톡' : /SamsungBrowser/.test(ua) ? '삼성 인터넷' : /CriOS|Chrome/.test(ua) ? '크롬' : /Safari/.test(ua) ? '사파리' : '기타';
+  const on = v => v === true ? '켬' : v === false ? '끔' : '?';
+  const L = ['[진단] 모드: ' + (micFx ? '기본 (보정 켬)' : '보정 끔'), '기기: ' + os + ' / ' + br + (/; wv\)/.test(ua) ? ' (앱 안 브라우저)' : '')];
+  if (mic) {
+    const st = mic.getAudioTracks()[0]?.getSettings?.() || {};
+    L.push('마이크 실제: 에코제거 ' + on(st.echoCancellation) + ', 잡음제거 ' + on(st.noiseSuppression) + ', 자동볼륨 ' + on(st.autoGainControl));
+    L.push('샘플레이트: ' + ctx.sampleRate + ' / 출력 지연: ' + (((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000).toFixed(0) + 'ms');
+    if (dg.ticks) L.push('계산 1번: 평균 ' + (dg.ms / dg.ticks).toFixed(1) + 'ms, 최대 ' + dg.msMax.toFixed(0) + 'ms');
+    if (dg.gaps) L.push('측정 간격: 평균 ' + (dg.gapSum / dg.gaps).toFixed(0) + 'ms, 최대 ' + dg.gapMax.toFixed(0) + 'ms (정상 50)');
+    if (dg.loud) L.push('소리 중 음 인식: ' + Math.round(dg.voiced / dg.loud * 100) + '% (선명도 ' + (dg.clar / dg.loud).toFixed(2) + ', 0.6 이상이어야 인식)');
+    else L.push('재생 중에 불러 주시면 인식률이 나와요');
+    L.push('노래 지연 추정: ' + lagEst.toFixed(2) + 's');
+  } else L.push('아래 "마이크 켜기"를 누르고 연습을 재생하며 불러 주세요');
+  $('diagOut').textContent = L.join('\n');
+}
+async function diagSwitch(){
+  if (switching) return;
+  micFx = !micFx; dgReset();
+  if (mic) {
+    switching = true;
+    try { if (state === 'playing') pause(); micOff(); await wait(300); await micOn(); }
+    finally { switching = false; }
+  }
+  diagRender();
+}
 function micTick(){
+  const t1 = performance.now();
+  if (dg.last) { const g = t1 - dg.last; dg.gaps++; dg.gapSum += g; dg.gapMax = Math.max(dg.gapMax, g); }
+  dg.last = t1;
   analyser.getFloatTimeDomainData(micBuf);
   const f = detectPitch(micBuf, ctx.sampleRate);
+  if (DIAG) {
+    const ms = performance.now() - t1; dg.ticks++; dg.ms += ms; dg.msMax = Math.max(dg.msMax, ms);
+    if (state === 'playing' && lastClarity > 0) { dg.loud++; dg.clar += lastClarity; if (f) dg.voiced++; }
+    if (t1 - dg.shown > 500) { dg.shown = t1; diagRender(); }
+  }
   const raw = f ? 69 + 12 * Math.log2(f / 440) : null;
   recent.push(raw); if (recent.length > 3) recent.shift();
   const voiced = recent.filter(x => x !== null);
@@ -844,20 +900,20 @@ async function micOn(){
   ensureAudio(); ctx.resume();
   soundMode('play-and-record'); // must be set before the mic opens
   try {
-    mic = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:false, autoGainControl:true } });
+    mic = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:micFx, noiseSuppression:false, autoGainControl:micFx } });
   } catch (e) {
     const blocked = document.permissionsPolicy?.allowsFeature?.('microphone') === false || document.featurePolicy?.allowsFeature?.('microphone') === false || e.name === 'SecurityError';
     micMessage(blocked || e.name !== 'NotAllowedError' ? 'micBlocked' : 'micDenied', true); mic = null; soundMode('playback'); return;
   }
   ensureAudio(); ctx.resume(); // the permission prompt may have interrupted the sound
   listenTo(mic); applyLevel();
-  micTimer = setInterval(micTick, 50);
-  $('meter').hidden = false; micMessage('micListening'); renderMic();
+  dg.last = 0; micTimer = setInterval(micTick, 50);
+  $('meter').hidden = false; micMessage('micListening'); renderMic(); diagRender();
 }
 function micOff(){
   clearInterval(micTimer); micTimer = null;
   if (mic) mic.getTracks().forEach(tr => tr.stop());
-  mic = null; soundMode('playback'); applyLevel(); $('meter').hidden = true; micMessage('micHint'); renderMic();
+  mic = null; soundMode('playback'); applyLevel(); $('meter').hidden = true; micMessage('micHint'); renderMic();  diagRender();
 }
 function renderMic(){
   $('micBtn').textContent = mic ? t().micOff : t().micOn;
@@ -1095,6 +1151,7 @@ $('resetBtn').onclick = () => toIdle();
 ['voicesM','voicesF'].forEach(id => $(id).onclick = e => { const b = e.target.closest('.chip'); if (!b) return;
   change(() => { const v = VOICES.find(x => x.id === b.dataset.id); S.voice = v.id; S.low = v.low; S.top = v.top; }); });
 $('micBtn').onclick = switchMic;
+$('diagMode').onclick = diagSwitch; diagRender();
 $('micVol').oninput = e => { S.micVol = +e.target.value; persist(); applyLevel(); $('micVolVal').textContent = Math.round(S.micVol * 100) + '%'; };
 $('noMelody').onchange = e => { S.noMelody = e.target.checked; persist(); };
 $('modeTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.v; renderControls(); };
