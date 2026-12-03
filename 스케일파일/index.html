@@ -210,6 +210,30 @@ details.manual .range .step{background:var(--bg)}
 .diag button{font:inherit;font-weight:500;color:var(--accent);background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
 .diag pre{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;font:11.5px/1.5 ui-monospace,Menlo,Consolas,monospace}
 .summary{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+/* my progress: two stat cards, a small bar chart, a tip on a yellow index card, recent sessions */
+.logbody{display:grid;gap:10px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;display:grid;gap:4px;align-content:start}
+.stat .lbl{font-size:12px;color:var(--muted)}
+.stat .big{font:600 32px/1 var(--display);font-variant-numeric:tabular-nums}
+.stat .big small{font:600 15px var(--body);margin-left:2px}
+.stat .sub{font-size:12px;color:var(--muted)}
+.stat .sub.up{color:var(--good);font-weight:600}
+.chart{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600}
+.chart-head small{font-size:12px;font-weight:400;color:var(--muted)}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;align-items:end;height:110px}
+.bar{display:grid;justify-items:center;gap:4px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar i{display:block;width:100%;max-width:34px;border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--accent) 28%,var(--surface))}
+.bar.last{color:var(--accent);font-weight:700}.bar.last i{background:var(--accent)}
+.tip{background:var(--tab-wake);color:var(--tab-ink);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45}
+.recent{display:grid;border:1px solid var(--line);background:var(--surface);border-radius:12px;overflow:hidden}
+.recent-head{font-size:13px;font-weight:600;padding:10px 14px 2px}
+.rec{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--line);font-size:13px}
+.recent-head+.rec{border-top:0}
+.rec .nm{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec .when{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
+.rec .acc{font:600 15px var(--display);color:var(--accent);font-variant-numeric:tabular-nums;flex:none}
 .warn{font-size:13px;color:var(--off);font-weight:500}
 .note{font-size:12px;color:var(--muted);margin:0}
 
@@ -262,6 +286,11 @@ details.manual .range .step{background:var(--bg)}
       <p class="micmsg" id="micMsg"></p>
       <div class="diag" id="diag" hidden><button type="button" id="diagMode"></button><pre id="diagOut"></pre></div>
     </div>
+  </section>
+
+  <section id="logBox">
+    <h2 data-t="hLog"></h2>
+    <div id="logBody" class="logbody"></div>
   </section>
 
   <section>
@@ -496,7 +525,29 @@ const SPEED_T = { ko:{ speedLbl:'빠르기 (드래그해서 조절)' }, en:{ spe
 const VOICE_T = { ko:{ male:'남자', female:'여자' }, en:{ male:'Men', female:'Women' }, ja:{ male:'男性', female:'女性' }, zh:{ male:'男生', female:'女生' }, es:{ male:'Hombres', female:'Mujeres' } };
 const AWAY_T = { ko:{ keyNow:'지금 음', keyStart:'시작 음', keyPeak:'가장 높은 음', micVol:'마이크 켰을 때 피아노 소리', audioStuck:'소리가 멈췄어요. 재생을 한 번 더 눌러 주세요', micAway:'화면을 벗어나서 마이크를 껐어요. 다시 켜려면 위 버튼을 눌러 주세요.' }, en:{ keyNow:'Now', keyStart:'Start', keyPeak:'Highest', micVol:'Piano volume while the mic is on', audioStuck:'The sound stopped. Tap play once more', micAway:'You left this screen, so the mic was turned off. Tap the button above to turn it back on.' }, ja:{ keyNow:'今の音', keyStart:'始まりの音', keyPeak:'最高音', micVol:'マイク使用中のピアノ音量', audioStuck:'音が止まりました。もう一度再生を押してください', micAway:'画面を離れたのでマイクをオフにしました。上のボタンでもう一度オンにできます。' }, zh:{ keyNow:'当前音', keyStart:'起始音', keyPeak:'最高音', micVol:'麦克风开启时的钢琴音量', audioStuck:'声音停止了，请再按一次播放', micAway:'你离开了此画面,麦克风已关闭。点击上方按钮可重新开启。' }, es:{ keyNow:'Ahora', keyStart:'Inicio', keyPeak:'Más alta', micVol:'Volumen del piano con micrófono', audioStuck:'El sonido se detuvo. Toca reproducir otra vez', micAway:'Saliste de la pantalla y se apagó el micrófono. Toca el botón de arriba para activarlo.' } };
 const SCORE_T = { ko:{ octLow:'한 옥타브 낮아요', octHigh:'한 옥타브 높아요', octKeys:n=>`옥타브가 다르게 부른 키가 ${n}개 있어요.`, sungOf:(a,b)=>`(부른 키 ${a}/${b})` }, en:{ octLow:'An octave low', octHigh:'An octave high', octKeys:n=>`${n} keys were sung in a different octave.`, sungOf:(a,b)=>`(sang ${a} of ${b} keys)` }, ja:{ octLow:'1オクターブ低いです', octHigh:'1オクターブ高いです', octKeys:n=>`オクターブ違いで歌ったキーが${n}個あります。`, sungOf:(a,b)=>`(歌ったキー ${a}/${b})` }, zh:{ octLow:'低了一个八度', octHigh:'高了一个八度', octKeys:n=>`有 ${n} 个调唱成了别的八度。`, sungOf:(a,b)=>`(唱了 ${a}/${b} 个调)` }, es:{ octLow:'Una octava abajo', octHigh:'Una octava arriba', octKeys:n=>`Cantaste ${n} tonos en otra octava.`, sungOf:(a,b)=>`(cantaste ${a} de ${b} tonos)` } };
-Object.keys(EXTRA).forEach(l => Object.assign(T[l], EXTRA[l], COMBO[l], SPEED_T[l], VOICE_T[l], SCORE_T[l], AWAY_T[l]));
+const LOG_T = {
+ko:{ hLog:'내 기록', logEmpty:'연습을 하면 여기에 기록이 쌓여요. 기록은 이 휴대폰에만 저장돼요.', streak:'연속 연습', days:'일', bestStreak:n=>`최고 기록 ${n}일`,
+  weekAcc:'이번 주 음정 정확도', vsUp:d=>`지난주보다 +${d}%`, vsDown:d=>`지난주보다 -${d}%`, vsSame:'지난주와 같아요', weekCount:(n,m)=>`이번 주 ${n}번 · ${m}분`,
+  noAcc:'음정 피드백을 켜고 연습하면 나와요', chart:'음정 정확도 변화', lastN:n=>`최근 ${n}번`, tipKey:(k,n)=>`이번 주 ${k} 키가 ${n}번 어려웠어요. 그 키를 천천히 연습해 보세요.`,
+  recent:'최근 연습', today:'오늘', yesterday:'어제', mins:m=>`${m}분` },
+en:{ hLog:'My progress', logEmpty:'Your practice will show up here. It is saved on this phone only.', streak:'Streak', days:' days', bestStreak:n=>`Best: ${n} days`,
+  weekAcc:'Pitch accuracy this week', vsUp:d=>`+${d}% vs last week`, vsDown:d=>`−${d}% vs last week`, vsSame:'Same as last week', weekCount:(n,m)=>`${n} sessions · ${m} min this week`,
+  noAcc:'Practice with pitch feedback on to see it', chart:'Pitch accuracy', lastN:n=>`Last ${n}`, tipKey:(k,n)=>`${k} was hard ${n} times this week. Try that key slowly.`,
+  recent:'Recent practice', today:'Today', yesterday:'Yesterday', mins:m=>`${m} min` },
+ja:{ hLog:'わたしの記録', logEmpty:'練習するとここに記録がたまります。記録はこのスマホにだけ保存されます。', streak:'連続練習', days:'日', bestStreak:n=>`最高 ${n}日`,
+  weekAcc:'今週の音程の正確度', vsUp:d=>`先週より +${d}%`, vsDown:d=>`先週より -${d}%`, vsSame:'先週と同じです', weekCount:(n,m)=>`今週 ${n}回 · ${m}分`,
+  noAcc:'音程フィードバックをオンにして練習すると表示されます', chart:'音程の正確度の変化', lastN:n=>`最近 ${n}回`, tipKey:(k,n)=>`今週は ${k} のキーで ${n}回苦戦しました。ゆっくり練習してみましょう。`,
+  recent:'最近の練習', today:'今日', yesterday:'昨日', mins:m=>`${m}分` },
+zh:{ hLog:'我的记录', logEmpty:'练习后记录会显示在这里。记录只保存在这部手机上。', streak:'连续练习', days:' 天', bestStreak:n=>`最长 ${n} 天`,
+  weekAcc:'本周音准准确度', vsUp:d=>`比上周 +${d}%`, vsDown:d=>`比上周 -${d}%`, vsSame:'和上周一样', weekCount:(n,m)=>`本周 ${n} 次 · ${m} 分钟`,
+  noAcc:'开启音准反馈练习后显示', chart:'音准准确度变化', lastN:n=>`最近 ${n} 次`, tipKey:(k,n)=>`本周 ${k} 调有 ${n} 次比较吃力,试着放慢练习。`,
+  recent:'最近练习', today:'今天', yesterday:'昨天', mins:m=>`${m} 分钟` },
+es:{ hLog:'Mi progreso', logEmpty:'Tu práctica aparecerá aquí. Se guarda solo en este teléfono.', streak:'Racha', days:' días', bestStreak:n=>`Mejor: ${n} días`,
+  weekAcc:'Afinación esta semana', vsUp:d=>`+${d}% vs. la semana pasada`, vsDown:d=>`−${d}% vs. la semana pasada`, vsSame:'Igual que la semana pasada', weekCount:(n,m)=>`${n} sesiones · ${m} min esta semana`,
+  noAcc:'Practica con la afinación activada para verla', chart:'Afinación', lastN:n=>`Últimas ${n}`, tipKey:(k,n)=>`${k} te costó ${n} veces esta semana. Practícalo despacio.`,
+  recent:'Práctica reciente', today:'Hoy', yesterday:'Ayer', mins:m=>`${m} min` },
+};
+Object.keys(EXTRA).forEach(l => Object.assign(T[l], EXTRA[l], COMBO[l], SPEED_T[l], VOICE_T[l], SCORE_T[l], AWAY_T[l], LOG_T[l]));
 /* note naming per language */
 const SCI = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const LAMP = {
@@ -567,7 +618,8 @@ const clampSpeed = x => Math.min(2, Math.max(0.5, Math.round(x * 20) / 20));
 const fmtSpeed = x => x.toFixed(2).replace(/0$/, '') + '×';
 const DEFAULT = { voice:'tenor', mode:'single', ex:'five', routine:'light', cat:'all', low:48, top:72, speed:1, dir:'both', custom:[], myRoutines:[], lang:null, noMelody:false, micVol:null };
 let S = { ...DEFAULT }, saved = {};
-try { saved = JSON.parse(localStorage.getItem('curtainup') || '{}') || {}; S = { ...DEFAULT, ...saved }; } catch(e) {}
+const STORE = 'curtainup';
+try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; S = { ...DEFAULT, ...saved }; } catch(e) {}
 if (saved.tempo && !saved.speed) S.speed = BASE_NOTE / saved.tempo; // migrate old slow/medium/fast buttons
 delete S.tempo; S.speed = clampSpeed(+S.speed || 1);
 if (S.voice === 'sop') S.voice = 'soprano';
@@ -575,7 +627,7 @@ if (!VOICES.some(v => v.id === S.voice)) S.voice = 'tenor';
 if (S.mode === 'build') S.mode = 'single';
 if (!S.lang) { const n = (navigator.language || 'ko').slice(0, 2).toLowerCase(); S.lang = T[n] ? n : 'en'; }
 L = S.lang;
-const persist = () => { try { localStorage.setItem('curtainup', JSON.stringify(S)); } catch(e) {} };
+const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch(e) {} };
 const $ = id => document.getElementById(id);
 const allEx = () => EXERCISES.concat(S.custom);
 const exById = id => allEx().find(e => e.id === id);
@@ -920,6 +972,67 @@ function scoreSummary(){
   const best = entries[0], worst = entries[entries.length - 1];
   return t().doneScore(Math.round(tot.h / tot.n * 100), name(best[0]), entries.length > 1 && rate(worst) < 0.7 ? name(worst[0]) : '') + ' ' + t().sungOf(entries.length, P.keys.length) + (octKeys ? ' ' + t().octKeys(octKeys) : '');
 }
+/* ---------- my progress: sessions kept on this phone only (no account) ---------- */
+const LOG_KEY = STORE + '-log';
+let LOG = [];
+try { LOG = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch(e) {}
+if (!Array.isArray(LOG)) LOG = [];
+const saveLog = () => { try { localStorage.setItem(LOG_KEY, JSON.stringify(LOG)); } catch(e) {} };
+const dayNum = ts => { const d = new Date(ts); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+/* one finished (or at least one-minute) session: what, when, how long, pitch accuracy if the mic judged it, the hardest key */
+function logSession(sec){
+  if (P.empty || sec < 20) return;
+  const entries = sungKeys(), tot = entries.reduce((a, [, x]) => (a.h += x.hit, a.n += x.n, a), { h:0, n:0 });
+  const acc = tot.n >= 4 ? Math.round(tot.h / tot.n * 100) : null;
+  let w = null;
+  if (acc !== null && entries.length > 1) {
+    const rate = ([, x]) => x.hit / x.n, worst = entries.reduce((a, b) => rate(b) < rate(a) ? b : a);
+    if (rate(worst) < 0.7) w = P.keys[+worst[0]].root;
+  }
+  const r = S.mode === 'routine' ? allRoutines().find(x => x.id === S.routine) : null;
+  LOG.push(r ? { ts:Date.now(), sec:Math.round(sec), acc, w, m:'r', id:r.id, nm:routineName(r) }
+             : { ts:Date.now(), sec:Math.round(sec), acc, w, m:'s', id:S.ex, nm:exName(exById(S.ex)) });
+  if (LOG.length > 400) LOG = LOG.slice(-400);
+  saveLog(); renderLog();
+}
+function logName(e){
+  if (e.m === 'r') { const r = allRoutines().find(x => x.id === e.id); return r ? routineName(r) : e.nm; }
+  const x = exById(e.id); return x ? exName(x) : e.nm;
+}
+function logStats(){
+  const today = dayNum(Date.now()), ws = today - (new Date().getDay() + 6) % 7; // weeks start on Monday
+  const days = [...new Set(LOG.map(e => dayNum(e.ts)))].sort((a, b) => a - b), has = new Set(days);
+  let k = has.has(today) ? today : today - 1, streak = 0; while (has.has(k)) { streak++; k--; }
+  let best = 0, run = 0; days.forEach((d, i) => { run = i && d - days[i - 1] === 1 ? run + 1 : 1; best = Math.max(best, run); });
+  const avg = xs => xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null;
+  const week = LOG.filter(e => dayNum(e.ts) >= ws), last = LOG.filter(e => dayNum(e.ts) >= ws - 7 && dayNum(e.ts) < ws);
+  const weekAcc = avg(week.filter(e => e.acc !== null).map(e => e.acc)), lastAcc = avg(last.filter(e => e.acc !== null).map(e => e.acc));
+  const hard = {}; week.forEach(e => { if (e.w !== null && e.w !== undefined) hard[e.w] = (hard[e.w] || 0) + 1; });
+  const top = Object.entries(hard).sort((a, b) => b[1] - a[1])[0];
+  return { today, streak, best, weekAcc, lastAcc, weekN:week.length, weekMin:Math.round(week.reduce((a, e) => a + e.sec, 0) / 60),
+    bars:LOG.filter(e => e.acc !== null).slice(-7), hard: top && top[1] >= 2 ? { m:+top[0], n:top[1] } : null, recent:LOG.slice(-3).reverse() };
+}
+function renderLog(){
+  const box = $('logBody'); if (!box) return;
+  if (!LOG.length) { box.innerHTML = `<div class="empty">${t().logEmpty}</div>`; return; }
+  const st = logStats(), T_ = t();
+  let sub;
+  if (st.weekAcc === null) sub = `<span class="sub">${T_.noAcc}</span>`;
+  else if (st.lastAcc === null) sub = `<span class="sub">${T_.weekCount(st.weekN, st.weekMin)}</span>`;
+  else { const d = st.weekAcc - st.lastAcc; sub = d > 0 ? `<span class="sub up">${T_.vsUp(d)}</span>` : `<span class="sub">${d < 0 ? T_.vsDown(-d) : T_.vsSame}</span>`; }
+  const when = e => { const d = dayNum(e.ts); if (d === st.today) return T_.today; if (d === st.today - 1) return T_.yesterday; const x = new Date(e.ts); return `${x.getMonth() + 1}/${x.getDate()}`; };
+  const maxH = 80;
+  box.innerHTML = `<div class="stats">
+      <div class="stat"><span class="lbl">${T_.streak}</span><span class="big">${st.streak}<small>${T_.days}</small></span><span class="sub">${T_.bestStreak(st.best)}</span></div>
+      <div class="stat"><span class="lbl">${T_.weekAcc}</span><span class="big">${st.weekAcc === null ? '—' : st.weekAcc + '<small>%</small>'}</span>${sub}</div>
+    </div>`
+    + (st.bars.length >= 2 ? `<div class="chart"><div class="chart-head">${T_.chart}<small>${T_.lastN(st.bars.length)}</small></div>
+      <div class="bars" role="img" aria-label="${esc(T_.chart)}: ${st.bars.map(e => e.acc + '%').join(', ')}">${st.bars.map((e, i) =>
+        `<span class="bar${i === st.bars.length - 1 ? ' last' : ''}">${e.acc}<i style="height:${Math.max(4, Math.round(e.acc / 100 * maxH))}px"></i></span>`).join('')}</div></div>` : '')
+    + (st.hard ? `<div class="tip">${esc(T_.tipKey(noteLabel(st.hard.m), st.hard.n))}</div>` : '')
+    + `<div class="recent"><div class="recent-head">${T_.recent}</div>${st.recent.map(e =>
+        `<div class="rec"><span style="min-width:0"><span class="nm">${esc(logName(e))}</span><span class="when">${when(e)} · ${T_.mins(Math.max(1, Math.round(e.sec / 60)))}</span></span>${e.acc === null ? '' : `<span class="acc">${e.acc}%</span>`}</div>`).join('')}</div>`;
+}
 function micMessage(key, err){ const el = $('micMsg'); el.dataset.key = key; el.textContent = t()[key]; el.classList.toggle('err', !!err); }
 function listenTo(stream){
   analyser = ctx.createAnalyser(); analyser.fftSize = 2048; micBuf = new Float32Array(analyser.fftSize);
@@ -953,7 +1066,11 @@ function renderMic(){
   const el = $('micMsg'); el.textContent = t()[el.dataset.key || 'micHint'];
 }
 function pause(){ if (state !== 'playing') return; pos = Math.max(0, ctx.currentTime - t0); silence(); state = 'paused'; paint(); }
-function toIdle(){ silence(); P = buildPlan(); state = 'idle'; pos = 0; paint(); }
+function toIdle(){
+  const played = state === 'playing' ? ctx.currentTime - t0 : state === 'paused' ? pos : 0;
+  if (played >= 60) logSession(played); // stopped part-way after at least a minute: still counts
+  silence(); P = buildPlan(); state = 'idle'; pos = 0; paint();
+}
 function seekKey(k){
   if (P.empty) return;
   pos = P.keys[k].t;
@@ -1051,7 +1168,7 @@ function showAt(p, live){
 function loop(){
   if (state !== 'playing') return;
   const p = ctx.currentTime - t0;
-  if (p >= P.total) { silence(); state = 'done'; pos = 0; paint(); return; }
+  if (p >= P.total) { silence(); logSession(P.total); state = 'done'; pos = 0; paint(); return; }
   showAt(scrubbing ? scrubVal : p, !scrubbing); // while dragging, preview the dragged spot; audio keeps playing
   requestAnimationFrame(loop);
 }
@@ -1155,7 +1272,7 @@ function renderControls(){
 }
 function change(fn){ fn(); persist(); toIdle(); renderControls(); }
 
-$('lang').onchange = e => { L = S.lang = e.target.value; persist(); lampSig = ''; renderStatic(); renderControls(); renderMic(); paint(); };
+$('lang').onchange = e => { L = S.lang = e.target.value; persist(); lampSig = ''; renderStatic(); renderControls(); renderMic(); renderLog(); paint(); };
 $('stage').addEventListener('click', e => { if (e.target.closest('#track')) return; state === 'playing' ? pause() : play(); });
 $('stage').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('#track')) { e.preventDefault(); state === 'playing' ? pause() : play(); } });
 /* scrubbing: drag shows time + key in a bubble; release jumps to the start of that key (its chord) */
@@ -1274,7 +1391,7 @@ $('topUp').onclick = () => change(() => S.top = Math.min(91, S.top + 1));
 
 if (!exById(S.ex)) S.ex = 'arp';
 if (!allRoutines().some(r => r.id === S.routine)) S.routine = 'light';
-P = buildPlan(); renderStatic(); renderControls(); renderMic(); paint();
+P = buildPlan(); renderStatic(); renderControls(); renderMic(); renderLog(); paint();
 </script>
 
 </body></html>
