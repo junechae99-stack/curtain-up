@@ -150,6 +150,9 @@ h2{margin:0;font:600 12px var(--body);letter-spacing:.09em;text-transform:upperc
 .seq{min-height:46px;border-radius:10px;background:var(--bg);padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .seq span{background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:3px 9px;font-size:14px;font-weight:600}
 .seq em{color:var(--muted);font-size:13px;font-style:normal}
+.pvrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pv{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;min-height:36px;padding:0 12px;font-size:12.5px;font-weight:600;color:var(--accent);cursor:pointer;white-space:nowrap}
+.pv[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 /* builder piano: one octave, tap to hear and add */
 .seqstaff{display:block;width:100%;height:auto;max-height:110px}
 .octsw{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -532,15 +535,15 @@ es:{ male:'Hombre', female:'Mujer', voiceHint:'Elige una y el registro se ajusta
 };
 const COMBO = {
 ko:{ comboTitle:'연습 묶기 (최대 3개)', comboHint:'연습을 눌러 순서대로 담아요. 하나가 끝나면 3초 뒤 다음 연습이 이어져요. 담긴 칸을 누르면 빠져요.', slotEmpty:'비어 있음',
-  comboNamePh:'루틴 이름 (예: 내 아침 루틴)', myRoutineN:n=>`내 루틴 ${n}`, patTitle:'음 패턴 만들기', nextUp:(n,s)=>`${s}초 뒤 다음 연습: ${n}`, myTag:'내 루틴', comboDraft:'만드는 중인 루틴', octLo:'아래 옥타브', octHi:'위 옥타브', rangeHint:'파란 띠의 끝이나 가운데를 끌어서 바꿔요' },
+  comboNamePh:'루틴 이름 (예: 내 아침 루틴)', myRoutineN:n=>`내 루틴 ${n}`, patTitle:'음 패턴 만들기', nextUp:(n,s)=>`${s}초 뒤 다음 연습: ${n}`, myTag:'내 루틴', comboDraft:'만드는 중인 루틴', preview:'미리 듣기', pvStop:'멈추기', octLo:'아래 옥타브', octHi:'위 옥타브', rangeHint:'건반을 누르면 그 음이 나와요. 파란 동그라미나 띠 가운데를 끌어서 음역을 바꿔요' },
 en:{ comboTitle:'Combine exercises (up to 3)', comboHint:'Tap exercises to add them in order. Each starts 3 seconds after the previous one ends. Tap a filled slot to remove it.', slotEmpty:'Empty',
-  comboNamePh:'Routine name (e.g. My morning set)', myRoutineN:n=>`My routine ${n}`, patTitle:'Build a note pattern', nextUp:(n,s)=>`Next in ${s}s: ${n}`, myTag:'My routine', comboDraft:'Routine in progress', octLo:'Lower octave', octHi:'Upper octave', rangeHint:'Drag an end or the middle of the blue band' },
+  comboNamePh:'Routine name (e.g. My morning set)', myRoutineN:n=>`My routine ${n}`, patTitle:'Build a note pattern', nextUp:(n,s)=>`Next in ${s}s: ${n}`, myTag:'My routine', comboDraft:'Routine in progress', preview:'Preview', pvStop:'Stop', octLo:'Lower octave', octHi:'Upper octave', rangeHint:'Tap a key to hear it. Drag a blue dot or the middle of the band to change your range' },
 ja:{ comboTitle:'練習を組み合わせる(最大3つ)', comboHint:'練習をタップして順番に入れます。1つ終わると3秒後に次の練習が始まります。入れた枠をタップすると外れます。', slotEmpty:'空き',
-  comboNamePh:'ルーティン名(例:朝のルーティン)', myRoutineN:n=>`マイルーティン ${n}`, patTitle:'音のパターンを作る', nextUp:(n,s)=>`${s}秒後に次の練習: ${n}`, myTag:'マイルーティン', comboDraft:'作成中のルーティン', octLo:'下のオクターブ', octHi:'上のオクターブ', rangeHint:'青い帯の端や真ん中をドラッグして変えます' },
+  comboNamePh:'ルーティン名(例:朝のルーティン)', myRoutineN:n=>`マイルーティン ${n}`, patTitle:'音のパターンを作る', nextUp:(n,s)=>`${s}秒後に次の練習: ${n}`, myTag:'マイルーティン', comboDraft:'作成中のルーティン', preview:'試聴', pvStop:'停止', octLo:'下のオクターブ', octHi:'上のオクターブ', rangeHint:'鍵盤をタップすると音が鳴ります。青い丸や帯の真ん中をドラッグして音域を変えます' },
 zh:{ comboTitle:'组合练习(最多 3 个)', comboHint:'点击练习按顺序加入。一个结束后 3 秒自动开始下一个。点击已加入的格子可移除。', slotEmpty:'空',
-  comboNamePh:'课程名称(例:我的早晨练习)', myRoutineN:n=>`我的课程 ${n}`, patTitle:'自建音型', nextUp:(n,s)=>`${s} 秒后下一个练习:${n}`, myTag:'我的课程', comboDraft:'正在编辑的课程', octLo:'低八度', octHi:'高八度', rangeHint:'拖动蓝色区域的两端或中间来调整' },
+  comboNamePh:'课程名称(例:我的早晨练习)', myRoutineN:n=>`我的课程 ${n}`, patTitle:'自建音型', nextUp:(n,s)=>`${s} 秒后下一个练习:${n}`, myTag:'我的课程', comboDraft:'正在编辑的课程', preview:'试听', pvStop:'停止', octLo:'低八度', octHi:'高八度', rangeHint:'点按琴键可试听。拖动蓝色圆点或蓝色区域中间来调整音域' },
 es:{ comboTitle:'Combinar ejercicios (hasta 3)', comboHint:'Toca ejercicios para añadirlos en orden. Cada uno empieza 3 segundos después del anterior. Toca una casilla llena para quitarla.', slotEmpty:'Vacío',
-  comboNamePh:'Nombre de la rutina (p. ej. Mi mañana)', myRoutineN:n=>`Mi rutina ${n}`, patTitle:'Crear un patrón de notas', nextUp:(n,s)=>`Siguiente en ${s} s: ${n}`, myTag:'Mi rutina', comboDraft:'Rutina en curso', octLo:'Octava baja', octHi:'Octava alta', rangeHint:'Arrastra un extremo o el centro de la banda azul' },
+  comboNamePh:'Nombre de la rutina (p. ej. Mi mañana)', myRoutineN:n=>`Mi rutina ${n}`, patTitle:'Crear un patrón de notas', nextUp:(n,s)=>`Siguiente en ${s} s: ${n}`, myTag:'Mi rutina', comboDraft:'Rutina en curso', preview:'Escuchar', pvStop:'Parar', octLo:'Octava baja', octHi:'Octava alta', rangeHint:'Toca una tecla para oírla. Arrastra un punto azul o el centro de la banda para cambiar el registro' },
 };
 const SPEED_T = { ko:{ speedLbl:'빠르기 (드래그해서 조절)' }, en:{ speedLbl:'Speed (drag to adjust)' }, ja:{ speedLbl:'速さ(ドラッグで調整)' }, zh:{ speedLbl:'速度(拖动调整)' }, es:{ speedLbl:'Velocidad (arrastra para ajustar)' } };
 const VOICE_T = { ko:{ male:'남자', female:'여자' }, en:{ male:'Men', female:'Women' }, ja:{ male:'男性', female:'女性' }, zh:{ male:'男生', female:'女生' }, es:{ male:'Hombres', female:'Mujeres' } };
@@ -739,6 +742,34 @@ function previewNote(m){
     setTimeout(() => g.disconnect(), 1500);
   } catch (e) {}
 }
+/* preview: the exercise's pattern once, on your starting key, before you start it (no chord, no mic) */
+let pvState = null;
+const pvButton = id => { const on = !!pvState && pvState.id === id; return `<button class="pv" data-pv="${id}" aria-pressed="${on}">${on ? '■ ' + t().pvStop : '▶ ' + t().preview}</button>`; };
+function markPv(){ document.querySelectorAll('[data-pv]').forEach(b => { b.outerHTML = pvButton(b.dataset.pv); }); }
+function stopPreview(){
+  if (!pvState) return;
+  const { g, timer } = pvState; pvState = null; clearTimeout(timer);
+  try { g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03); setTimeout(() => g.disconnect(), 300); } catch (e) {}
+  markPv();
+}
+function togglePreview(id){
+  const same = pvState && pvState.id === id; stopPreview(); if (same) return;
+  const ex = exById(id); if (!ex) return;
+  if (state === 'playing') pause();
+  try { ensureAudio(); ctx.resume(); } catch (e) { return; }
+  const g = ctx.createGain(); g.gain.value = level(); g.connect(ctx.destination);
+  const root = S.low, len = BASE_NOTE / S.speed * (ex.speed || 1), start = ctx.currentTime + 0.05; let tt = start;
+  if (ex.art === 'glide') {
+    const d = len * 6, n = ex.pat.length - 1, part = d / n;
+    ex.pat.forEach((iv, j) => voiceNode(hz(root + iv), tt + part * j, j < n ? part * 0.95 : Math.min(part * 0.5, 0.6), 0.6, 0.35, g));
+    tt += d + 0.6;
+  } else ex.pat.forEach((iv, i) => {
+    const last = i === ex.pat.length - 1, dur = ex.art === 'staccato' ? Math.min(len * 0.45, 0.2) : (last ? len * 2 : len * 0.92);
+    voiceNode(hz(root + iv), tt, dur, 0.6, 0.35, g); tt += last ? len * 2 : len;
+  });
+  pvState = { id, g, timer: setTimeout(() => { if (pvState && pvState.id === id) { pvState = null; markPv(); setTimeout(() => g.disconnect(), 300); } }, (tt - start) * 1000 + 300) };
+  markPv();
+}
 function voiceNode(f, at, dur, vel, sustain, out){
   const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
   o.setPeriodicWave(wave); o.frequency.setValueAtTime(f, at);
@@ -791,7 +822,7 @@ function silence(){
 function keyAt(p){ let k = 0; P.keys.forEach((kk, i) => { if (kk.t <= p + 0.01) k = i; }); return k; }
 function begin(from){
   if (P.empty) return;
-  silence(); ensureAudio(); ctx.resume();
+  stopPreview(); silence(); ensureAudio(); ctx.resume();
   master = ctx.createGain(); master.gain.value = level(); master.connect(ctx.destination);
   t0 = ctx.currentTime + 0.08 - from;
   nextIdx = P.ev.findIndex(e => e.t >= from - 0.001); if (nextIdx < 0) nextIdx = P.ev.length;
@@ -1247,7 +1278,7 @@ function exItem(e, pressed){
   const custom = e.id.startsWith('my-'), tip = exTip(e);
   return `<div class="item" role="button" tabindex="0" data-id="${e.id}" aria-pressed="${pressed}">
     <span class="row1"><span class="name">${esc(exName(e))}</span><span class="meta">${e.badge ? `<span class="pill brass">${t().badge}</span>` : ''}<span class="pill" data-tab="${custom ? 'mine' : e.cat}">${custom ? t().mine : t().cats[e.cat]}</span></span></span>
-    <span class="solf">${solfOf(e.pat)}</span>
+    <span class="pvrow"><span class="solf">${solfOf(e.pat)}</span>${pvButton(e.id)}</span>
     ${tip ? `<span class="tip">${esc(tip)}</span>` : ''}
     ${custom ? `<span><button class="del" data-del="${e.id}">${t().del}</button></span>` : ''}
   </div>`;
@@ -1383,6 +1414,8 @@ $('micVol').oninput = e => { S.micVol = +e.target.value; persist(); applyLevel()
 $('noMelody').onchange = e => { S.noMelody = e.target.checked; persist(); };
 $('modeTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.v; renderControls(); };
 function pick(e){
+  const pv = e.target.closest('[data-pv]');
+  if (pv) { e.stopPropagation(); togglePreview(pv.dataset.pv); return; }
   const delr = e.target.closest('[data-delr]');
   if (delr) { e.stopPropagation(); change(() => { S.myRoutines = S.myRoutines.filter(r => r.id !== delr.dataset.delr); if (S.routine === delr.dataset.delr) { S.routine = 'light'; } }); return; }
   const del = e.target.closest('[data-del]');
@@ -1487,14 +1520,17 @@ function rkNote(clientX){ // nearest key (white or black) to the finger
   for (let m = RK_LO; m <= RK_HI; m++) { const dd = Math.abs(rkX(m) - pct); if (dd < d) { d = dd; best = m; } }
   return best;
 }
+/* a tap on a key plays that key (range unchanged). Dragging starts after a small move:
+   from a blue dot or the end of the band → that end (each new note sounds); from inside the band → the whole range moves silently, then its two ends sound once. */
 $('rkb').addEventListener('pointerdown', e => {
   const r = $('rkeys').getBoundingClientRect(), px = m => r.left + rkX(m) / 100 * r.width;
-  const m = rkNote(e.clientX), dl = Math.abs(e.clientX - px(S.low)), dt = Math.abs(e.clientX - px(S.top));
-  let mode = e.target.closest('#rhLow') ? 'low' : e.target.closest('#rhTop') ? 'top' : null;
-  if (!mode) mode = m > S.low && m < S.top && Math.min(dl, dt) > 22 ? 'move' : (dl < dt || (dl === dt && m <= S.low) ? 'low' : 'top');
-  rkDrag = { id: e.pointerId, mode, from: m, low: S.low, top: S.top, moved: false, last: null };
+  const dl = Math.abs(e.clientX - px(S.low)), dt = Math.abs(e.clientX - px(S.top)), m = rkNote(e.clientX);
+  const handle = e.target.closest('#rhLow') ? 'low' : e.target.closest('#rhTop') ? 'top' : null;
+  const end = handle || (Math.min(dl, dt) <= 14 ? (dl <= dt ? 'low' : 'top') : null);
+  const mode = end || (m > S.low && m < S.top ? 'move' : null);
+  const key = handle ? null : e.target.closest('[data-m]');
+  rkDrag = { id: e.pointerId, mode, x: e.clientX, from: m, low: S.low, top: S.top, moved: false, dragging: !!handle, last: null, key: key ? +key.dataset.m : null };
   try { $('rkb').setPointerCapture(e.pointerId); } catch (err) {}
-  if (mode !== 'move') rkMoveTo(m); else previewNote(S.low);
   e.preventDefault();
 });
 function rkMoveTo(m){
@@ -1502,16 +1538,23 @@ function rkMoveTo(m){
   if (g.mode === 'low') lo = Math.min(Math.max(m, RK_LO), S.top);
   else if (g.mode === 'top') hi = Math.max(Math.min(m, RK_HI), S.low);
   else { const d = Math.min(Math.max(m - g.from, RK_LO - g.low), RK_HI - g.top); lo = g.low + d; hi = g.top + d; }
-  if (lo === S.low && hi === S.top && g.last !== null) return;
-  const sound = g.mode === 'top' ? hi : lo;
-  S.low = lo; S.top = hi; g.moved = g.moved || lo !== g.low || hi !== g.top;
-  showRange(); if (sound !== g.last) { previewNote(sound); g.last = sound; }
+  if (lo === S.low && hi === S.top) return;
+  S.low = lo; S.top = hi; g.moved = lo !== g.low || hi !== g.top;
+  showRange();
+  if (g.mode !== 'move') { const sound = g.mode === 'top' ? hi : lo; if (sound !== g.last) { previewNote(sound); g.last = sound; } }
 }
-$('rkb').addEventListener('pointermove', e => { if (rkDrag && e.pointerId === rkDrag.id) rkMoveTo(rkNote(e.clientX)); });
+$('rkb').addEventListener('pointermove', e => {
+  const g = rkDrag; if (!g || e.pointerId !== g.id || !g.mode) return;
+  if (!g.dragging && Math.abs(e.clientX - g.x) < 8) return; // still a tap
+  g.dragging = true; rkMoveTo(rkNote(e.clientX));
+});
 function rkEnd(e){
-  if (!rkDrag || (e && e.pointerId !== rkDrag.id)) return;
-  const moved = rkDrag.moved; rkDrag = null;
-  if (moved) { S.voice = VOICES.find(v => v.low === S.low && v.top === S.top)?.id || S.voice; change(() => {}); }
+  const g = rkDrag; if (!g || (e && e.pointerId !== g.id)) return;
+  rkDrag = null;
+  if (!g.dragging) { if (g.key !== null && e && e.type === 'pointerup') previewNote(g.key); return; }
+  if (!g.moved) return;
+  if (g.mode === 'move') { previewNote(S.low); setTimeout(() => previewNote(S.top), 350); }
+  S.voice = VOICES.find(v => v.low === S.low && v.top === S.top)?.id || S.voice; change(() => {});
 }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $('rkb').addEventListener(ev, rkEnd));
 ['rhLow', 'rhTop'].forEach(id => $(id).addEventListener('keydown', e => {
