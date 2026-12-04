@@ -723,9 +723,24 @@ function voiceNode(f, at, dur, vel, sustain){
   return o;
 }
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+/* siren sound under test: ?siren=a (piano turning notes) or ?siren=b (piano glissando); otherwise the old sliding tone */
+const SIREN = (() => { try { return new URLSearchParams(location.search).get('siren') || ''; } catch (e) { return ''; } })();
 function playEvent(e, at){
   if (S.noMelody && !e.cue) return;
-  if (e.glide) {
+  if (e.glide && SIREN === 'a') {
+    // piano marks only the turning notes (start, top, end); the singer slides between them
+    const n = e.glide.length - 1, part = e.dur / n;
+    e.glide.forEach((m, j) => voiceNode(hz(m), at + part * j, j < n ? part * 0.95 : Math.min(part * 0.5, 0.6), 0.6, 0.35));
+  } else if (e.glide && SIREN === 'b') {
+    // piano glissando: every major-scale note between the turning notes, spread evenly
+    const n = e.glide.length - 1, part = e.dur / n, inScale = m => [0,2,4,5,7,9,11].includes(((m - e.root) % 12 + 12) % 12);
+    for (let j = 0; j < n; j++) {
+      const a = e.glide[j], b = e.glide[j + 1], dir = b >= a ? 1 : -1, run = [];
+      for (let m = a; dir > 0 ? m <= b : m >= b; m += dir) if (inScale(m) || m === a || m === b) run.push(m);
+      const step = part / Math.max(1, run.length - 1);
+      run.forEach((m, i) => { if (j && !i) return; voiceNode(hz(m), at + part * j + step * i, step * 1.6, 0.5, 0.35); });
+    }
+  } else if (e.glide) {
     const o = voiceNode(hz(e.glide[0]), at, e.dur, 0.5, 0.8);
     e.glide.forEach((m, j) => { if (j) o.frequency.exponentialRampToValueAtTime(hz(m), at + e.dur * j / (e.glide.length - 1)); });
   } else {
