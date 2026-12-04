@@ -722,8 +722,8 @@ function voiceNode(f, at, dur, vel, sustain){
   return o;
 }
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-/* siren sound under test: ?siren=a (piano turning notes) or ?siren=b (piano glissando); otherwise the old sliding tone */
-const SIREN = (() => { try { return new URLSearchParams(location.search).get('siren') || ''; } catch (e) { return ''; } })();
+/* siren sound: 'a' = piano plays the turning notes (chosen 2026-12-05); ?siren=b = piano glissando, ?siren=old = the old sliding tone */
+const SIREN = (() => { try { return new URLSearchParams(location.search).get('siren') || 'a'; } catch (e) { return 'a'; } })();
 function playEvent(e, at){
   if (S.noMelody && !e.cue) return;
   if (e.glide && SIREN === 'a') {
@@ -1163,8 +1163,10 @@ function showAt(p, live){
     let cur = null; for (const e of P.ev) { if (e.t <= p) cur = e; else break; }
     if (cur) {
       cueNow = !!cur.cue;
-      if (!cur.cue && p < cur.t + cur.dur) on = cur.glide ? Math.round((p - cur.t) / cur.dur * (cur.glide.length - 1)) : cur.i;
-      if (!cur.cue && p < cur.t + cur.dur + 0.45) sung = cur.glide ? cur.glide[Math.min(cur.glide.length - 1, Math.round((p - cur.t) / cur.dur * (cur.glide.length - 1)))] : cur.notes[0];
+      // siren: move to a turning note when the piano plays it (not halfway before), and keep the last one lit while it sounds
+      const gi = cur.glide ? Math.min(cur.glide.length - 1, Math.floor((p - cur.t) / cur.dur * (cur.glide.length - 1) + 1e-6)) : -1;
+      if (!cur.cue && p < cur.t + cur.dur + (cur.glide ? 0.45 : 0)) on = cur.glide ? gi : cur.i;
+      if (!cur.cue && p < cur.t + cur.dur + 0.45) sung = cur.glide ? cur.glide[gi] : cur.notes[0];
     }
   }
   document.querySelectorAll('.lamp').forEach((l, i) => l.classList.toggle('on', i === on));
