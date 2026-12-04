@@ -150,10 +150,29 @@ h2{margin:0;font:600 12px var(--body);letter-spacing:.09em;text-transform:upperc
 .seq{min-height:46px;border-radius:10px;background:var(--bg);padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .seq span{background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:3px 9px;font-size:14px;font-weight:600}
 .seq em{color:var(--muted);font-size:13px;font-style:normal}
-.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.pad button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 2px;font-size:14px;font-weight:600;cursor:pointer}
-.pad button small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
-.brow{display:flex;gap:6px;flex-wrap:wrap}
+/* builder piano: one octave, tap to hear and add */
+.seqstaff{display:block;width:100%;height:auto;max-height:110px}
+.octsw{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.octsw button{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:40px;font-size:13px;font-weight:500;cursor:pointer}
+.octsw button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600;background:var(--surface)}
+.piano{position:relative;display:flex;height:150px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.piano .wk{flex:1;border:1px solid var(--rule);border-left-width:0;background:#fdfdfb;color:#1c2333;border-radius:0 0 8px 8px;display:flex;align-items:flex-end;justify-content:center;padding:0 0 8px;font-size:13px;font-weight:600;cursor:pointer}
+.piano .wk:first-child{border-left-width:1px}
+.piano .bk{position:absolute;top:0;width:8.4%;height:60%;transform:translateX(-50%);background:#1c2333;border:1px solid #1c2333;border-radius:0 0 5px 5px;color:#fcfcfa;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;font-size:9.5px;white-space:nowrap;cursor:pointer;z-index:1}
+.piano .wk.hit{background:var(--good-band)}
+.piano .bk.hit{background:var(--accent)}
+/* range keyboard: the whole span, your range in blue, drag the ends or the middle */
+.rkb{position:relative;padding:0 2px 44px;user-select:none;-webkit-user-select:none;touch-action:pan-y;cursor:pointer}
+.rkeys{position:relative;display:flex;height:58px}
+.rkeys i{flex:1;min-width:0;border:1px solid var(--staff);border-left-width:0;background:#fdfdfb;font:italic 500 8.5px/1 var(--display);color:#545c70;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;white-space:nowrap;overflow:visible}
+.rkeys i:first-child{border-left-width:1px}
+.rkeys i.in{background:#c9d5f3}
+.rkeys b{position:absolute;top:0;height:58%;width:1.9%;transform:translateX(-50%);background:#1c2333}
+.rkeys b.in{background:#2a54c8}
+.rband{position:absolute;top:-4px;height:66px;border:2px solid var(--accent);border-radius:6px;pointer-events:none}
+.rh{position:absolute;top:66px;width:44px;height:40px;transform:translateX(-50%);border:0;background:none;padding:0;cursor:grab;display:grid;justify-items:center;align-content:start;gap:1px;touch-action:none}
+.rh::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--surface)}
+.rh small{font:600 11px var(--body);color:var(--accent);white-space:nowrap}.brow{display:flex;gap:6px;flex-wrap:wrap}
 .brow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px}
 .btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:500;cursor:pointer}
 .btn.primary{background:var(--ink);border-color:var(--ink);color:var(--surface);font-weight:600}
@@ -314,6 +333,8 @@ details.manual .range .step{background:var(--bg)}
 
   <details class="manual" id="manual">
     <summary data-t="manual"></summary>
+    <p class="bhint" data-t="rangeHint" style="margin:0 0 8px"></p>
+    <div class="rkb" id="rkb"><div class="rkeys" id="rkeys"></div><div class="rband" id="rband"></div><button class="rh" id="rhLow" role="slider"><small></small></button><button class="rh" id="rhTop" role="slider"><small></small></button></div>
     <div class="range">
       <div class="step"><span class="lbl" data-t="low"></span>
         <div class="ctl"><button class="round" id="lowDown">−</button><span class="val"><b id="lowK"></b><small id="lowS"></small></span><button class="round" id="lowUp">+</button></div>
@@ -511,15 +532,15 @@ es:{ male:'Hombre', female:'Mujer', voiceHint:'Elige una y el registro se ajusta
 };
 const COMBO = {
 ko:{ comboTitle:'연습 묶기 (최대 3개)', comboHint:'연습을 눌러 순서대로 담아요. 하나가 끝나면 3초 뒤 다음 연습이 이어져요. 담긴 칸을 누르면 빠져요.', slotEmpty:'비어 있음',
-  comboNamePh:'루틴 이름 (예: 내 아침 루틴)', myRoutineN:n=>`내 루틴 ${n}`, patTitle:'음 패턴 만들기', nextUp:(n,s)=>`${s}초 뒤 다음 연습: ${n}`, myTag:'내 루틴', comboDraft:'만드는 중인 루틴' },
+  comboNamePh:'루틴 이름 (예: 내 아침 루틴)', myRoutineN:n=>`내 루틴 ${n}`, patTitle:'음 패턴 만들기', nextUp:(n,s)=>`${s}초 뒤 다음 연습: ${n}`, myTag:'내 루틴', comboDraft:'만드는 중인 루틴', octLo:'아래 옥타브', octHi:'위 옥타브', rangeHint:'파란 띠의 끝이나 가운데를 끌어서 바꿔요' },
 en:{ comboTitle:'Combine exercises (up to 3)', comboHint:'Tap exercises to add them in order. Each starts 3 seconds after the previous one ends. Tap a filled slot to remove it.', slotEmpty:'Empty',
-  comboNamePh:'Routine name (e.g. My morning set)', myRoutineN:n=>`My routine ${n}`, patTitle:'Build a note pattern', nextUp:(n,s)=>`Next in ${s}s: ${n}`, myTag:'My routine', comboDraft:'Routine in progress' },
+  comboNamePh:'Routine name (e.g. My morning set)', myRoutineN:n=>`My routine ${n}`, patTitle:'Build a note pattern', nextUp:(n,s)=>`Next in ${s}s: ${n}`, myTag:'My routine', comboDraft:'Routine in progress', octLo:'Lower octave', octHi:'Upper octave', rangeHint:'Drag an end or the middle of the blue band' },
 ja:{ comboTitle:'練習を組み合わせる(最大3つ)', comboHint:'練習をタップして順番に入れます。1つ終わると3秒後に次の練習が始まります。入れた枠をタップすると外れます。', slotEmpty:'空き',
-  comboNamePh:'ルーティン名(例:朝のルーティン)', myRoutineN:n=>`マイルーティン ${n}`, patTitle:'音のパターンを作る', nextUp:(n,s)=>`${s}秒後に次の練習: ${n}`, myTag:'マイルーティン', comboDraft:'作成中のルーティン' },
+  comboNamePh:'ルーティン名(例:朝のルーティン)', myRoutineN:n=>`マイルーティン ${n}`, patTitle:'音のパターンを作る', nextUp:(n,s)=>`${s}秒後に次の練習: ${n}`, myTag:'マイルーティン', comboDraft:'作成中のルーティン', octLo:'下のオクターブ', octHi:'上のオクターブ', rangeHint:'青い帯の端や真ん中をドラッグして変えます' },
 zh:{ comboTitle:'组合练习(最多 3 个)', comboHint:'点击练习按顺序加入。一个结束后 3 秒自动开始下一个。点击已加入的格子可移除。', slotEmpty:'空',
-  comboNamePh:'课程名称(例:我的早晨练习)', myRoutineN:n=>`我的课程 ${n}`, patTitle:'自建音型', nextUp:(n,s)=>`${s} 秒后下一个练习:${n}`, myTag:'我的课程', comboDraft:'正在编辑的课程' },
+  comboNamePh:'课程名称(例:我的早晨练习)', myRoutineN:n=>`我的课程 ${n}`, patTitle:'自建音型', nextUp:(n,s)=>`${s} 秒后下一个练习:${n}`, myTag:'我的课程', comboDraft:'正在编辑的课程', octLo:'低八度', octHi:'高八度', rangeHint:'拖动蓝色区域的两端或中间来调整' },
 es:{ comboTitle:'Combinar ejercicios (hasta 3)', comboHint:'Toca ejercicios para añadirlos en orden. Cada uno empieza 3 segundos después del anterior. Toca una casilla llena para quitarla.', slotEmpty:'Vacío',
-  comboNamePh:'Nombre de la rutina (p. ej. Mi mañana)', myRoutineN:n=>`Mi rutina ${n}`, patTitle:'Crear un patrón de notas', nextUp:(n,s)=>`Siguiente en ${s} s: ${n}`, myTag:'Mi rutina', comboDraft:'Rutina en curso' },
+  comboNamePh:'Nombre de la rutina (p. ej. Mi mañana)', myRoutineN:n=>`Mi rutina ${n}`, patTitle:'Crear un patrón de notas', nextUp:(n,s)=>`Siguiente en ${s} s: ${n}`, myTag:'Mi rutina', comboDraft:'Rutina en curso', octLo:'Octava baja', octHi:'Octava alta', rangeHint:'Arrastra un extremo o el centro de la banda azul' },
 };
 const SPEED_T = { ko:{ speedLbl:'빠르기 (드래그해서 조절)' }, en:{ speedLbl:'Speed (drag to adjust)' }, ja:{ speedLbl:'速さ(ドラッグで調整)' }, zh:{ speedLbl:'速度(拖动调整)' }, es:{ speedLbl:'Velocidad (arrastra para ajustar)' } };
 const VOICE_T = { ko:{ male:'남자', female:'여자' }, en:{ male:'Men', female:'Women' }, ja:{ male:'男性', female:'女性' }, zh:{ male:'男生', female:'女生' }, es:{ male:'Hombres', female:'Mujeres' } };
@@ -570,9 +591,10 @@ const t = () => T[L];
 const keyBig = m => L === 'ko' ? korOct(m) : sci(m);
 const keySmall = m => L === 'ko' ? sci(m) : (L === 'en' ? '' : LAMP[L][m % 12]);
 function degName(iv){
-  if (L === 'en') { const d = DEGREE.num[iv % 12]; return iv >= 12 ? d.replace(/\d+/, x => +x + 7) : d; }
-  if (L === 'zh') { const d = DEGREE.num[iv % 12]; return iv >= 12 ? d + '̇' : d; }
-  return DEGREE[L][iv % 12] + (iv >= 12 ? '↑' : '');
+  const o = Math.floor(iv / 12);
+  if (L === 'en') { const d = DEGREE.num[iv % 12]; return o ? d.replace(/\d+/, x => +x + 7 * o) : d; }
+  if (L === 'zh') { const d = DEGREE.num[iv % 12]; return d + '̇'.repeat(o); }
+  return DEGREE[L][iv % 12] + '↑'.repeat(o);
 }
 const solfOf = pat => pat.map(degName).join(L === 'en' ? '-' : ' ');
 
@@ -708,7 +730,16 @@ function ensureAudio(){
   const amps = [0, 1, 0.55, 0.3, 0.17, 0.1, 0.06];
   wave = ctx.createPeriodicWave(new Float32Array(amps.length), new Float32Array(amps));
 }
-function voiceNode(f, at, dur, vel, sustain){
+/* one piano note right now, for tapping keys and changing the range (works while stopped) */
+function previewNote(m){
+  try {
+    ensureAudio(); ctx.resume();
+    const g = ctx.createGain(); g.gain.value = level(); g.connect(ctx.destination);
+    voiceNode(hz(m), ctx.currentTime + 0.02, 0.5, 0.6, 0.35, g);
+    setTimeout(() => g.disconnect(), 1500);
+  } catch (e) {}
+}
+function voiceNode(f, at, dur, vel, sustain, out){
   const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
   o.setPeriodicWave(wave); o.frequency.setValueAtTime(f, at);
   lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(f * 7, 12000), at); lp.frequency.exponentialRampToValueAtTime(Math.max(f * 2.2, 500), at + dur);
@@ -717,7 +748,7 @@ function voiceNode(f, at, dur, vel, sustain){
   g.gain.exponentialRampToValueAtTime(vel * sustain, at + Math.min(dur, 0.6));
   g.gain.setValueAtTime(vel * sustain, at + dur);
   g.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.25);
-  o.connect(lp).connect(g).connect(master);
+  o.connect(lp).connect(g).connect(out || master);
   o.start(at); o.stop(at + dur + 0.3);
   return o;
 }
@@ -1239,8 +1270,28 @@ function renderRoutine(){
     <span class="solf">${r.items.map(id => esc(exName(exById(id)))).filter(Boolean).join(' → ')}</span>
     ${isMine(r) ? `<span><button class="del" data-delr="${r.id}">${t().del}</button></span>` : ''}</div>`).join('');
 }
-const PAD = [0,2,4,5,7,9,11,12,14,16];
-let draft = [], combo = [];
+let draft = [], combo = [], oct = 0;
+/* the pattern so far on a treble staff, written from middle C (it is moved to each key when played) */
+function seqStaff(ivs){
+  const y = s => 70 - (s - 37) * 5, w = 44 + ivs.length * 26;
+  let out = '';
+  for (let k = 0; k < 5; k++) out += `<line x1="0" x2="${w}" y1="${30 + k * 10}" y2="${30 + k * 10}" stroke="var(--staff)" stroke-width="1"/>`;
+  out += `<text x="2" y="75" font-family="Noto Music,Segoe UI Symbol,Apple Symbols,serif" font-size="46" fill="currentColor">𝄞</text>`;
+  ivs.forEach((iv, i) => {
+    const m = 60 + iv, s = Math.floor(m / 12) * 7 + DIA[m % 12], x = 48 + i * 26;
+    for (let k = 35; k >= s; k -= 2) out += `<line x1="${x - 10}" x2="${x + 10}" y1="${y(k)}" y2="${y(k)}" stroke="currentColor" stroke-width="1"/>`;
+    for (let k = 47; k <= s; k += 2) out += `<line x1="${x - 10}" x2="${x + 10}" y1="${y(k)}" y2="${y(k)}" stroke="currentColor" stroke-width="1"/>`;
+    if (SHARP[m % 12]) out += `<text x="${x - 17}" y="${y(s) + 4}" font-size="12" fill="currentColor">♯</text>`;
+    out += `<ellipse cx="${x}" cy="${y(s)}" rx="6" ry="4.4" transform="rotate(-20 ${x} ${y(s)})" fill="currentColor"/>`;
+    out += `<text x="${x}" y="104" font-size="10.5" font-weight="600" text-anchor="middle" fill="var(--muted)">${esc(degName(iv % 12))}</text>`;
+  });
+  return `<svg class="seqstaff" viewBox="0 0 ${Math.max(w, 200)} 110" role="img" aria-label="${esc(solfOf(ivs))}" preserveAspectRatio="xMinYMid meet">${out}</svg>`;
+}
+function pianoKeys(){
+  const base = oct * 12, wh = [0,2,4,5,7,9,11,12], bl = [[1,0],[3,1],[6,3],[8,4],[10,5]];
+  return `<div class="octsw"><button data-oct="0" aria-pressed="${oct === 0}">${t().octLo}</button><button data-oct="1" aria-pressed="${oct === 1}">${t().octHi}</button></div>
+    <div class="piano">${wh.map(iv => `<button class="wk" data-iv="${base + iv}" aria-label="${esc(degName(base + iv))}">${esc(degName(iv))}</button>`).join('')}${bl.map(([iv, i]) => `<button class="bk" data-iv="${base + iv}" style="left:${(i + 1) / 8 * 100}%" aria-label="${esc(degName(base + iv))}">${esc(degName(iv))}</button>`).join('')}</div>`;
+}
 function renderBuild(){
   const keepName = $('bName') ? $('bName').value : '', keepC = $('cName') ? $('cName').value : '';
   const pickable = allEx().filter(e => e.id !== 'my-draft');
@@ -1256,8 +1307,8 @@ function renderBuild(){
   </div>
   <div class="builder">
     <div class="bhead">${t().patTitle}</div>
-    <div class="seq">${draft.length ? draft.map(iv => `<span>${degName(iv)}</span>`).join('') : `<em>${t().seqHint}</em>`}</div>
-    <div class="pad">${PAD.map(iv => `<button data-iv="${iv}">${degName(iv)}<small>${iv >= 12 ? t().octUp : '&nbsp;'}</small></button>`).join('')}</div>
+    <div class="seq">${draft.length ? seqStaff(draft) : `<em>${t().seqHint}</em>`}</div>
+    ${pianoKeys()}
     <div class="brow"><button class="btn" id="bUndo" ${draft.length ? '' : 'disabled'}>${t().undo}</button><button class="btn" id="bClear" ${draft.length ? '' : 'disabled'}>${t().clear}</button><button class="btn" id="bTry" ${draft.length >= 2 ? '' : 'disabled'}>${t().tryIt}</button></div>
     <div class="brow"><input id="bName" maxlength="20" placeholder="${esc(t().namePh)}"><button class="btn primary" id="bSave" ${draft.length >= 2 ? '' : 'disabled'}>${t().save}</button></div>
   </div>`;
@@ -1278,8 +1329,7 @@ function renderControls(){
   document.querySelectorAll('#modeTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === tab));
   $('panelSingle').hidden = tab !== 'single'; $('panelRoutine').hidden = tab !== 'routine'; $('panelBuild').hidden = tab !== 'build';
   renderSingle(); renderRoutine(); if (tab === 'build') renderBuild();
-  $('lowK').textContent = keyBig(S.low); $('lowS').textContent = L === 'ko' ? sci(S.low) : keySmall(S.low);
-  $('topK').textContent = keyBig(S.top); $('topS').textContent = L === 'ko' ? sci(S.top) : keySmall(S.top);
+  showRange();
   showSpeed(S.speed);
   document.querySelectorAll('#dir button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.dir));
   const sk = P.skipped || [];
@@ -1359,7 +1409,9 @@ $('panelBuild').addEventListener('click', e => {
     combo = []; $('cName').value = ''; tab = 'routine';
     change(() => { S.myRoutines = S.myRoutines.filter(r => r.id !== 'mr-draft').concat(item); S.mode = 'routine'; S.routine = item.id; });
     return; }
-  else if (b.dataset.iv !== undefined) { if (draft.length < 16) draft.push(+b.dataset.iv); }
+  else if (b.dataset.iv !== undefined) { const iv = +b.dataset.iv; previewNote(S.low + iv); if (draft.length < 16) draft.push(iv);
+    renderBuild(); const k = $('panelBuild').querySelector(`.piano [data-iv="${iv}"]`); if (k) { k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 180); } return; }
+  else if (b.dataset.oct !== undefined) oct = +b.dataset.oct;
   else if (b.id === 'bUndo') draft.pop();
   else if (b.id === 'bClear') draft = [];
   else if (b.id === 'bTry') { if (draft.length < 2) return;
@@ -1401,10 +1453,73 @@ $('speed').addEventListener('input', e => previewSpeed(clampSpeed(+e.target.valu
 $('speed').addEventListener('change', e => applySpeed(+e.target.value));
 $('speedTicks').onclick = e => { const b = e.target.closest('button'); if (b) applySpeed(+b.dataset.v); };
 $('dir').onclick = e => { const b = e.target.closest('button'); if (b) change(() => S.dir = b.dataset.v); };
-$('lowDown').onclick = () => change(() => S.low = Math.max(36, S.low - 1));
-$('lowUp').onclick = () => change(() => S.low = Math.min(S.top, S.low + 1));
-$('topDown').onclick = () => change(() => S.top = Math.max(S.low, S.top - 1));
-$('topUp').onclick = () => change(() => S.top = Math.min(91, S.top + 1));
+$('lowDown').onclick = () => { change(() => S.low = Math.max(RK_LO, S.low - 1)); previewNote(S.low); };
+$('lowUp').onclick = () => { change(() => S.low = Math.min(S.top, S.low + 1)); previewNote(S.low); };
+$('topDown').onclick = () => { change(() => S.top = Math.max(S.low, S.top - 1)); previewNote(S.top); };
+$('topUp').onclick = () => { change(() => S.top = Math.min(RK_HI, S.top + 1)); previewNote(S.top); };
+
+/* range keyboard: C2–G6, your range in blue. Drag an end handle to move that end, drag inside the band to move the whole range; each new note sounds. */
+const RK_LO = 36, RK_HI = 91, RK_W = [];
+for (let m = RK_LO; m <= RK_HI; m++) if (!SHARP[m % 12]) RK_W.push(m);
+const rkX = m => (SHARP[m % 12] ? RK_W.indexOf(m - 1) + 1 : RK_W.indexOf(m) + 0.5) / RK_W.length * 100; // key centre, % of width
+$('rkeys').innerHTML = RK_W.map(m => `<i data-m="${m}">${m % 12 === 0 ? sci(m) : ''}</i>`).join('')
+  + Array.from({ length: RK_HI - RK_LO + 1 }, (_, j) => RK_LO + j).filter(m => SHARP[m % 12]).map(m => `<b data-m="${m}" style="left:${rkX(m)}%"></b>`).join('');
+function renderRangeKb(){
+  $('rkeys').querySelectorAll('[data-m]').forEach(k => k.classList.toggle('in', +k.dataset.m >= S.low && +k.dataset.m <= S.top));
+  const half = 50 / RK_W.length, a = Math.max(0, rkX(S.low) - half), z = Math.min(100, rkX(S.top) + half);
+  $('rband').style.left = `calc(2px + (100% - 4px) * ${a / 100})`; $('rband').style.width = `calc((100% - 4px) * ${(z - a) / 100})`;
+  [['rhLow', S.low, t().low], ['rhTop', S.top, t().top]].forEach(([id, m, lbl]) => {
+    const h = $(id); h.style.left = `calc(2px + (100% - 4px) * ${rkX(m) / 100})`;
+    h.querySelector('small').textContent = keyBig(m);
+    h.setAttribute('aria-label', lbl); h.setAttribute('aria-valuemin', RK_LO); h.setAttribute('aria-valuemax', RK_HI);
+    h.setAttribute('aria-valuenow', m); h.setAttribute('aria-valuetext', keyBig(m));
+  });
+}
+function showRange(){
+  $('lowK').textContent = keyBig(S.low); $('lowS').textContent = L === 'ko' ? sci(S.low) : keySmall(S.low);
+  $('topK').textContent = keyBig(S.top); $('topS').textContent = L === 'ko' ? sci(S.top) : keySmall(S.top);
+  renderRangeKb();
+}
+let rkDrag = null;
+function rkNote(clientX){ // nearest key (white or black) to the finger
+  const r = $('rkeys').getBoundingClientRect(), pct = (clientX - r.left) / r.width * 100;
+  let best = RK_LO, d = 1e9;
+  for (let m = RK_LO; m <= RK_HI; m++) { const dd = Math.abs(rkX(m) - pct); if (dd < d) { d = dd; best = m; } }
+  return best;
+}
+$('rkb').addEventListener('pointerdown', e => {
+  const r = $('rkeys').getBoundingClientRect(), px = m => r.left + rkX(m) / 100 * r.width;
+  const m = rkNote(e.clientX), dl = Math.abs(e.clientX - px(S.low)), dt = Math.abs(e.clientX - px(S.top));
+  let mode = e.target.closest('#rhLow') ? 'low' : e.target.closest('#rhTop') ? 'top' : null;
+  if (!mode) mode = m > S.low && m < S.top && Math.min(dl, dt) > 22 ? 'move' : (dl < dt || (dl === dt && m <= S.low) ? 'low' : 'top');
+  rkDrag = { id: e.pointerId, mode, from: m, low: S.low, top: S.top, moved: false, last: null };
+  try { $('rkb').setPointerCapture(e.pointerId); } catch (err) {}
+  if (mode !== 'move') rkMoveTo(m); else previewNote(S.low);
+  e.preventDefault();
+});
+function rkMoveTo(m){
+  const g = rkDrag; let lo = g.low, hi = g.top;
+  if (g.mode === 'low') lo = Math.min(Math.max(m, RK_LO), S.top);
+  else if (g.mode === 'top') hi = Math.max(Math.min(m, RK_HI), S.low);
+  else { const d = Math.min(Math.max(m - g.from, RK_LO - g.low), RK_HI - g.top); lo = g.low + d; hi = g.top + d; }
+  if (lo === S.low && hi === S.top && g.last !== null) return;
+  const sound = g.mode === 'top' ? hi : lo;
+  S.low = lo; S.top = hi; g.moved = g.moved || lo !== g.low || hi !== g.top;
+  showRange(); if (sound !== g.last) { previewNote(sound); g.last = sound; }
+}
+$('rkb').addEventListener('pointermove', e => { if (rkDrag && e.pointerId === rkDrag.id) rkMoveTo(rkNote(e.clientX)); });
+function rkEnd(e){
+  if (!rkDrag || (e && e.pointerId !== rkDrag.id)) return;
+  const moved = rkDrag.moved; rkDrag = null;
+  if (moved) { S.voice = VOICES.find(v => v.low === S.low && v.top === S.top)?.id || S.voice; change(() => {}); }
+}
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $('rkb').addEventListener(ev, rkEnd));
+['rhLow', 'rhTop'].forEach(id => $(id).addEventListener('keydown', e => {
+  const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!d) return; e.preventDefault();
+  if (id === 'rhLow') { change(() => S.low = Math.min(Math.max(S.low + d, RK_LO), S.top)); previewNote(S.low); }
+  else { change(() => S.top = Math.max(Math.min(S.top + d, RK_HI), S.low)); previewNote(S.top); }
+  $(id).focus();
+}));
 
 if (!exById(S.ex)) S.ex = 'arp';
 if (!allRoutines().some(r => r.id === S.routine)) S.routine = 'light';
