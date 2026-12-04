@@ -227,6 +227,9 @@ details.manual .range .step{background:var(--bg)}
 .needle.good{background:var(--good)} .needle.warn{background:var(--warn)} .needle.off{background:var(--off)}
 .meter-text{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:500 12px var(--body);color:var(--stage-muted);font-variant-numeric:tabular-nums}
 .verdict{font:600 17px/1.1 var(--display);color:var(--stage-ink)}
+.rkmeter{margin:2px 0 10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.rkm-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--muted)}
+.rkm-head b{color:var(--ink);font:600 16px var(--display)}
 .verdict.good{color:var(--good)} .verdict.warn{color:var(--warn)} .verdict.off{color:var(--off)}
 .micbox{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
 .micbtn{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:10px;padding:0 12px;min-height:44px;font-size:14px;font-weight:600;cursor:pointer}
@@ -348,6 +351,11 @@ details.manual .range .step{background:var(--bg)}
     <p class="bhint" data-t="rangeHint" style="margin:0 0 8px"></p>
     <div class="rktop"><button class="rkzoom" id="rkZoom" aria-pressed="false"></button></div>
     <div class="rkwrap" id="rkwrap"><div class="rkb" id="rkb"><div class="rkeys" id="rkeys"></div><div class="rband" id="rband"></div><button class="rh" id="rhLow" role="slider"><small></small></button><button class="rh" id="rhTop" role="slider"><small></small></button></div></div>
+    <div class="meter rkmeter" id="rkMeter" hidden aria-live="polite">
+      <div class="rkm-head"><span id="rkTarget"></span><span class="verdict" id="rkVerdict"></span></div>
+      <div class="meter-bar" id="rkBar"><span class="needle" id="rkNeedle"></span></div>
+      <div class="meter-text"><span id="rkMy"></span></div>
+    </div>
     <div class="range">
       <div class="step"><span class="lbl" data-t="low"></span>
         <div class="ctl"><button class="round" id="lowDown">−</button><span class="val"><b id="lowK"></b><small id="lowS"></small></span><button class="round" id="lowUp">+</button></div>
@@ -545,15 +553,15 @@ es:{ male:'Hombre', female:'Mujer', voiceHint:'Elige una y el registro se ajusta
 };
 const COMBO = {
 ko:{ comboTitle:'연습 묶기 (최대 3개)', comboHint:'연습을 눌러 순서대로 담아요. 하나가 끝나면 3초 뒤 다음 연습이 이어져요. 담긴 칸을 누르면 빠져요.', slotEmpty:'비어 있음',
-  comboNamePh:'루틴 이름 (예: 내 아침 루틴)', myRoutineN:n=>`내 루틴 ${n}`, patTitle:'음 패턴 만들기', nextUp:(n,s)=>`${s}초 뒤 다음 연습: ${n}`, myTag:'내 루틴', comboDraft:'만드는 중인 루틴', zoomIn:'크게 보기', zoomOut:'작게 보기', preview:'미리 듣기', pvStop:'멈추기', octLo:'아래 옥타브', octHi:'위 옥타브', rangeHint:'건반을 누르면 그 음이 나와요. 음정 피드백을 켜고 따라 부르면 맞는지 보여 줘요. 파란 동그라미나 띠 가운데를 끌어서 음역을 바꿔요' },
+  comboNamePh:'루틴 이름 (예: 내 아침 루틴)', myRoutineN:n=>`내 루틴 ${n}`, patTitle:'음 패턴 만들기', nextUp:(n,s)=>`${s}초 뒤 다음 연습: ${n}`, myTag:'내 루틴', comboDraft:'만드는 중인 루틴', rkGoal:'목표 음', rkNeedMic:'위에서 음정 피드백을 켜면, 따라 부를 때 맞는지 여기 보여 줘요', zoomIn:'크게 보기', zoomOut:'작게 보기', preview:'미리 듣기', pvStop:'멈추기', octLo:'아래 옥타브', octHi:'위 옥타브', rangeHint:'건반을 누르면 그 음이 나와요. 음정 피드백을 켜고 따라 부르면 맞는지 보여 줘요. 파란 동그라미나 띠 가운데를 끌어서 음역을 바꿔요' },
 en:{ comboTitle:'Combine exercises (up to 3)', comboHint:'Tap exercises to add them in order. Each starts 3 seconds after the previous one ends. Tap a filled slot to remove it.', slotEmpty:'Empty',
-  comboNamePh:'Routine name (e.g. My morning set)', myRoutineN:n=>`My routine ${n}`, patTitle:'Build a note pattern', nextUp:(n,s)=>`Next in ${s}s: ${n}`, myTag:'My routine', comboDraft:'Routine in progress', zoomIn:'Zoom in', zoomOut:'Zoom out', preview:'Preview', pvStop:'Stop', octLo:'Lower octave', octHi:'Upper octave', rangeHint:'Tap a key to hear it; with pitch feedback on, sing it back to check. Drag a blue dot or the middle of the band to change your range' },
+  comboNamePh:'Routine name (e.g. My morning set)', myRoutineN:n=>`My routine ${n}`, patTitle:'Build a note pattern', nextUp:(n,s)=>`Next in ${s}s: ${n}`, myTag:'My routine', comboDraft:'Routine in progress', rkGoal:'Target', rkNeedMic:'Turn on pitch feedback above to see here whether you match it', zoomIn:'Zoom in', zoomOut:'Zoom out', preview:'Preview', pvStop:'Stop', octLo:'Lower octave', octHi:'Upper octave', rangeHint:'Tap a key to hear it; with pitch feedback on, sing it back to check. Drag a blue dot or the middle of the band to change your range' },
 ja:{ comboTitle:'練習を組み合わせる(最大3つ)', comboHint:'練習をタップして順番に入れます。1つ終わると3秒後に次の練習が始まります。入れた枠をタップすると外れます。', slotEmpty:'空き',
-  comboNamePh:'ルーティン名(例:朝のルーティン)', myRoutineN:n=>`マイルーティン ${n}`, patTitle:'音のパターンを作る', nextUp:(n,s)=>`${s}秒後に次の練習: ${n}`, myTag:'マイルーティン', comboDraft:'作成中のルーティン', zoomIn:'拡大', zoomOut:'縮小', preview:'試聴', pvStop:'停止', octLo:'下のオクターブ', octHi:'上のオクターブ', rangeHint:'鍵盤をタップすると音が鳴ります。青い丸や帯の真ん中をドラッグして音域を変えます' },
+  comboNamePh:'ルーティン名(例:朝のルーティン)', myRoutineN:n=>`マイルーティン ${n}`, patTitle:'音のパターンを作る', nextUp:(n,s)=>`${s}秒後に次の練習: ${n}`, myTag:'マイルーティン', comboDraft:'作成中のルーティン', rkGoal:'目標の音', rkNeedMic:'上で音程フィードバックをオンにすると、合っているかここに表示されます', zoomIn:'拡大', zoomOut:'縮小', preview:'試聴', pvStop:'停止', octLo:'下のオクターブ', octHi:'上のオクターブ', rangeHint:'鍵盤をタップすると音が鳴ります。青い丸や帯の真ん中をドラッグして音域を変えます' },
 zh:{ comboTitle:'组合练习(最多 3 个)', comboHint:'点击练习按顺序加入。一个结束后 3 秒自动开始下一个。点击已加入的格子可移除。', slotEmpty:'空',
-  comboNamePh:'课程名称(例:我的早晨练习)', myRoutineN:n=>`我的课程 ${n}`, patTitle:'自建音型', nextUp:(n,s)=>`${s} 秒后下一个练习:${n}`, myTag:'我的课程', comboDraft:'正在编辑的课程', zoomIn:'放大', zoomOut:'缩小', preview:'试听', pvStop:'停止', octLo:'低八度', octHi:'高八度', rangeHint:'点按琴键可试听。拖动蓝色圆点或蓝色区域中间来调整音域' },
+  comboNamePh:'课程名称(例:我的早晨练习)', myRoutineN:n=>`我的课程 ${n}`, patTitle:'自建音型', nextUp:(n,s)=>`${s} 秒后下一个练习:${n}`, myTag:'我的课程', comboDraft:'正在编辑的课程', rkGoal:'目标音', rkNeedMic:'在上方开启音准反馈后，跟唱时会在这里显示是否唱准', zoomIn:'放大', zoomOut:'缩小', preview:'试听', pvStop:'停止', octLo:'低八度', octHi:'高八度', rangeHint:'点按琴键可试听。拖动蓝色圆点或蓝色区域中间来调整音域' },
 es:{ comboTitle:'Combinar ejercicios (hasta 3)', comboHint:'Toca ejercicios para añadirlos en orden. Cada uno empieza 3 segundos después del anterior. Toca una casilla llena para quitarla.', slotEmpty:'Vacío',
-  comboNamePh:'Nombre de la rutina (p. ej. Mi mañana)', myRoutineN:n=>`Mi rutina ${n}`, patTitle:'Crear un patrón de notas', nextUp:(n,s)=>`Siguiente en ${s} s: ${n}`, myTag:'Mi rutina', comboDraft:'Rutina en curso', zoomIn:'Ampliar', zoomOut:'Reducir', preview:'Escuchar', pvStop:'Parar', octLo:'Octava baja', octHi:'Octava alta', rangeHint:'Toca una tecla para oírla. Arrastra un punto azul o el centro de la banda para cambiar el registro' },
+  comboNamePh:'Nombre de la rutina (p. ej. Mi mañana)', myRoutineN:n=>`Mi rutina ${n}`, patTitle:'Crear un patrón de notas', nextUp:(n,s)=>`Siguiente en ${s} s: ${n}`, myTag:'Mi rutina', comboDraft:'Rutina en curso', rkGoal:'Nota objetivo', rkNeedMic:'Activa la afinación arriba para ver aquí si la cantas bien', zoomIn:'Ampliar', zoomOut:'Reducir', preview:'Escuchar', pvStop:'Parar', octLo:'Octava baja', octHi:'Octava alta', rangeHint:'Toca una tecla para oírla. Arrastra un punto azul o el centro de la banda para cambiar el registro' },
 };
 const SPEED_T = { ko:{ speedLbl:'빠르기 (드래그해서 조절)' }, en:{ speedLbl:'Speed (drag to adjust)' }, ja:{ speedLbl:'速さ(ドラッグで調整)' }, zh:{ speedLbl:'速度(拖动调整)' }, es:{ speedLbl:'Velocidad (arrastra para ajustar)' } };
 const VOICE_T = { ko:{ male:'남자', female:'여자' }, en:{ male:'Men', female:'Women' }, ja:{ male:'男性', female:'女性' }, zh:{ male:'男生', female:'女生' }, es:{ male:'Hombres', female:'Mujeres' } };
@@ -896,7 +904,7 @@ function detectPitch(full, srFull){
 /* a key tapped on the range keyboard: while stopped, pitch feedback compares your voice with it for a few seconds */
 let refNote = null;
 function targetNow(){
-  if (state !== 'playing') return refNote && performance.now() < refNote.until ? { m: refNote.m, k: -1, e: refNote } : null;
+  if (state !== 'playing') { const now = performance.now(); return refNote && now >= refNote.from && now < refNote.until ? { m: refNote.m, k: -1, e: refNote } : null; }
   const p = ctx.currentTime - t0 - lagEst;
   let cur = null; for (const e of P.ev) { if (e.t <= p) cur = e; else break; }
   if (!cur || cur.cue || p > cur.t + cur.dur + (cur.dur < 0.25 ? 0.15 : 0.05)) return null; // short notes get extra time for a late voice
@@ -1046,6 +1054,11 @@ function micTick(){
     $('myNote').textContent = m !== null ? t().myNote(noteLabel(Math.round(m)), null) : '';
   }
   needle.className = 'needle ' + cls; vd.className = 'verdict ' + cls; vd.textContent = text;
+  if (tg && tg.e === refNote) { // the same reading, also right under the range keyboard
+    if (raw !== null) refNote.until = Math.max(refNote.until, performance.now() + 2500); // keep listening while you sing
+    $('rkNeedle').style.left = needle.style.left; $('rkNeedle').className = needle.className;
+    $('rkVerdict').className = vd.className; $('rkVerdict').textContent = text; $('rkMy').textContent = $('myNote').textContent;
+  }
   const tot = sungKeys().reduce((acc, [, s]) => (acc.h += s.hit, acc.n += s.n, acc), { h:0, n:0 });
   $('score').textContent = tot.n > 3 ? t().scoreLive(Math.round(tot.h / tot.n * 100)) : '';
 }
@@ -1526,6 +1539,18 @@ function showRange(){
   $('topK').textContent = keyBig(S.top); $('topS').textContent = L === 'ko' ? sci(S.top) : keySmall(S.top);
   renderRangeKb();
 }
+/* tapped key: show it as the target under the keyboard; with the mic on, the needle there follows your voice */
+let refHide = null;
+function showRef(m){
+  refNote = { m, from: performance.now() + 800, until: performance.now() + 8000 }; // from: let the piano die away so the mic doesn't judge the piano
+  $('rkMeter').hidden = false;
+  $('rkTarget').innerHTML = `${esc(t().rkGoal)} <b>${esc(noteLabel(m))}</b>`;
+  $('rkBar').hidden = !mic; $('rkNeedle').style.left = '50%'; $('rkNeedle').className = 'needle';
+  $('rkVerdict').textContent = mic ? t().waiting : ''; $('rkVerdict').className = 'verdict';
+  $('rkMy').textContent = mic ? '' : t().rkNeedMic;
+  clearInterval(refHide);
+  refHide = setInterval(() => { if (!refNote || performance.now() >= refNote.until || state === 'playing') { $('rkMeter').hidden = true; clearInterval(refHide); } }, 500);
+}
 let rkDrag = null, rkZoomed = false;
 $('rkZoom').onclick = () => {
   rkZoomed = !rkZoomed; $('rkwrap').classList.toggle('zoom', rkZoomed); renderRangeKb();
@@ -1568,7 +1593,7 @@ $('rkb').addEventListener('pointermove', e => {
 function rkEnd(e){
   const g = rkDrag; if (!g || (e && e.pointerId !== g.id)) return;
   rkDrag = null;
-  if (!g.dragging) { if (g.key !== null && e && e.type === 'pointerup') { previewNote(g.key); refNote = { m: g.key, until: performance.now() + 8000 }; } return; }
+  if (!g.dragging) { if (g.key !== null && e && e.type === 'pointerup') { previewNote(g.key); showRef(g.key); } return; }
   if (!g.moved) return;
   if (g.mode === 'move') { previewNote(S.low); setTimeout(() => previewNote(S.top), 350); }
   S.voice = VOICES.find(v => v.low === S.low && v.top === S.top)?.id || S.voice; change(() => {});
