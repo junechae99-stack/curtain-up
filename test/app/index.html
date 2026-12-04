@@ -37,7 +37,7 @@
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 120px}
-.app{max-width:480px;margin:0 auto;display:grid;gap:24px}
+.app{max-width:480px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .brandwrap{display:grid;gap:0}
 .brand{font:italic 500 30px/1.05 var(--display);letter-spacing:-.4px}
@@ -166,15 +166,23 @@ h2{margin:0;font:600 12px var(--body);letter-spacing:.09em;text-transform:upperc
 .piano .wk.hit{background:var(--good-band)}
 .piano .bk.hit{background:var(--accent)}
 /* range keyboard: the whole span, your range in blue, drag the ends or the middle */
-.rkb{position:relative;padding:0 2px 44px;user-select:none;-webkit-user-select:none;touch-action:pan-y;cursor:pointer}
-.rkeys{position:relative;display:flex;height:58px}
+.rktop{display:flex;justify-content:flex-end;margin-bottom:6px}
+.rkzoom{border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:36px;padding:0 14px;font-size:12.5px;font-weight:600;cursor:pointer}
+.rkzoom[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+details.manual{min-width:0}
+.rkwrap{width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.rkb{--kh:58px;position:relative;padding:4px 2px 44px;user-select:none;-webkit-user-select:none;touch-action:pan-y;cursor:pointer}
+.rkwrap.zoom .rkb{--kh:120px;width:330%;touch-action:pan-x}
+.rkwrap:not(.zoom) .rkeys i:not(.c){color:transparent}
+.rkwrap.zoom .rkeys i{font-size:11px;padding-bottom:6px}
+.rkeys{position:relative;display:flex;height:var(--kh)}
 .rkeys i{flex:1;min-width:0;border:1px solid var(--staff);border-left-width:0;background:#fdfdfb;font:italic 500 8.5px/1 var(--display);color:#545c70;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;white-space:nowrap;overflow:visible}
 .rkeys i:first-child{border-left-width:1px}
 .rkeys i.in{background:#c9d5f3}
 .rkeys b{position:absolute;top:0;height:58%;width:1.9%;transform:translateX(-50%);background:#1c2333}
 .rkeys b.in{background:#2a54c8}
-.rband{position:absolute;top:-4px;height:66px;border:2px solid var(--accent);border-radius:6px;pointer-events:none}
-.rh{position:absolute;top:66px;width:44px;height:40px;transform:translateX(-50%);border:0;background:none;padding:0;cursor:grab;display:grid;justify-items:center;align-content:start;gap:1px;touch-action:none}
+.rband{position:absolute;top:0;height:calc(var(--kh) + 8px);border:2px solid var(--accent);border-radius:6px;pointer-events:none}
+.rh{position:absolute;top:calc(var(--kh) + 12px);width:44px;height:40px;transform:translateX(-50%);border:0;background:none;padding:0;cursor:grab;display:grid;justify-items:center;align-content:start;gap:1px;touch-action:none}
 .rh::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--surface)}
 .rh small{font:600 11px var(--body);color:var(--accent);white-space:nowrap}.brow{display:flex;gap:6px;flex-wrap:wrap}
 .brow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px}
@@ -338,7 +346,8 @@ details.manual .range .step{background:var(--bg)}
   <details class="manual" id="manual">
     <summary data-t="manual"></summary>
     <p class="bhint" data-t="rangeHint" style="margin:0 0 8px"></p>
-    <div class="rkb" id="rkb"><div class="rkeys" id="rkeys"></div><div class="rband" id="rband"></div><button class="rh" id="rhLow" role="slider"><small></small></button><button class="rh" id="rhTop" role="slider"><small></small></button></div>
+    <div class="rktop"><button class="rkzoom" id="rkZoom" aria-pressed="false"></button></div>
+    <div class="rkwrap" id="rkwrap"><div class="rkb" id="rkb"><div class="rkeys" id="rkeys"></div><div class="rband" id="rband"></div><button class="rh" id="rhLow" role="slider"><small></small></button><button class="rh" id="rhTop" role="slider"><small></small></button></div></div>
     <div class="range">
       <div class="step"><span class="lbl" data-t="low"></span>
         <div class="ctl"><button class="round" id="lowDown">−</button><span class="val"><b id="lowK"></b><small id="lowS"></small></span><button class="round" id="lowUp">+</button></div>
@@ -536,15 +545,15 @@ es:{ male:'Hombre', female:'Mujer', voiceHint:'Elige una y el registro se ajusta
 };
 const COMBO = {
 ko:{ comboTitle:'연습 묶기 (최대 3개)', comboHint:'연습을 눌러 순서대로 담아요. 하나가 끝나면 3초 뒤 다음 연습이 이어져요. 담긴 칸을 누르면 빠져요.', slotEmpty:'비어 있음',
-  comboNamePh:'루틴 이름 (예: 내 아침 루틴)', myRoutineN:n=>`내 루틴 ${n}`, patTitle:'음 패턴 만들기', nextUp:(n,s)=>`${s}초 뒤 다음 연습: ${n}`, myTag:'내 루틴', comboDraft:'만드는 중인 루틴', preview:'미리 듣기', pvStop:'멈추기', octLo:'아래 옥타브', octHi:'위 옥타브', rangeHint:'건반을 누르면 그 음이 나와요. 파란 동그라미나 띠 가운데를 끌어서 음역을 바꿔요' },
+  comboNamePh:'루틴 이름 (예: 내 아침 루틴)', myRoutineN:n=>`내 루틴 ${n}`, patTitle:'음 패턴 만들기', nextUp:(n,s)=>`${s}초 뒤 다음 연습: ${n}`, myTag:'내 루틴', comboDraft:'만드는 중인 루틴', zoomIn:'크게 보기', zoomOut:'작게 보기', preview:'미리 듣기', pvStop:'멈추기', octLo:'아래 옥타브', octHi:'위 옥타브', rangeHint:'건반을 누르면 그 음이 나와요. 음정 피드백을 켜고 따라 부르면 맞는지 보여 줘요. 파란 동그라미나 띠 가운데를 끌어서 음역을 바꿔요' },
 en:{ comboTitle:'Combine exercises (up to 3)', comboHint:'Tap exercises to add them in order. Each starts 3 seconds after the previous one ends. Tap a filled slot to remove it.', slotEmpty:'Empty',
-  comboNamePh:'Routine name (e.g. My morning set)', myRoutineN:n=>`My routine ${n}`, patTitle:'Build a note pattern', nextUp:(n,s)=>`Next in ${s}s: ${n}`, myTag:'My routine', comboDraft:'Routine in progress', preview:'Preview', pvStop:'Stop', octLo:'Lower octave', octHi:'Upper octave', rangeHint:'Tap a key to hear it. Drag a blue dot or the middle of the band to change your range' },
+  comboNamePh:'Routine name (e.g. My morning set)', myRoutineN:n=>`My routine ${n}`, patTitle:'Build a note pattern', nextUp:(n,s)=>`Next in ${s}s: ${n}`, myTag:'My routine', comboDraft:'Routine in progress', zoomIn:'Zoom in', zoomOut:'Zoom out', preview:'Preview', pvStop:'Stop', octLo:'Lower octave', octHi:'Upper octave', rangeHint:'Tap a key to hear it; with pitch feedback on, sing it back to check. Drag a blue dot or the middle of the band to change your range' },
 ja:{ comboTitle:'練習を組み合わせる(最大3つ)', comboHint:'練習をタップして順番に入れます。1つ終わると3秒後に次の練習が始まります。入れた枠をタップすると外れます。', slotEmpty:'空き',
-  comboNamePh:'ルーティン名(例:朝のルーティン)', myRoutineN:n=>`マイルーティン ${n}`, patTitle:'音のパターンを作る', nextUp:(n,s)=>`${s}秒後に次の練習: ${n}`, myTag:'マイルーティン', comboDraft:'作成中のルーティン', preview:'試聴', pvStop:'停止', octLo:'下のオクターブ', octHi:'上のオクターブ', rangeHint:'鍵盤をタップすると音が鳴ります。青い丸や帯の真ん中をドラッグして音域を変えます' },
+  comboNamePh:'ルーティン名(例:朝のルーティン)', myRoutineN:n=>`マイルーティン ${n}`, patTitle:'音のパターンを作る', nextUp:(n,s)=>`${s}秒後に次の練習: ${n}`, myTag:'マイルーティン', comboDraft:'作成中のルーティン', zoomIn:'拡大', zoomOut:'縮小', preview:'試聴', pvStop:'停止', octLo:'下のオクターブ', octHi:'上のオクターブ', rangeHint:'鍵盤をタップすると音が鳴ります。青い丸や帯の真ん中をドラッグして音域を変えます' },
 zh:{ comboTitle:'组合练习(最多 3 个)', comboHint:'点击练习按顺序加入。一个结束后 3 秒自动开始下一个。点击已加入的格子可移除。', slotEmpty:'空',
-  comboNamePh:'课程名称(例:我的早晨练习)', myRoutineN:n=>`我的课程 ${n}`, patTitle:'自建音型', nextUp:(n,s)=>`${s} 秒后下一个练习:${n}`, myTag:'我的课程', comboDraft:'正在编辑的课程', preview:'试听', pvStop:'停止', octLo:'低八度', octHi:'高八度', rangeHint:'点按琴键可试听。拖动蓝色圆点或蓝色区域中间来调整音域' },
+  comboNamePh:'课程名称(例:我的早晨练习)', myRoutineN:n=>`我的课程 ${n}`, patTitle:'自建音型', nextUp:(n,s)=>`${s} 秒后下一个练习:${n}`, myTag:'我的课程', comboDraft:'正在编辑的课程', zoomIn:'放大', zoomOut:'缩小', preview:'试听', pvStop:'停止', octLo:'低八度', octHi:'高八度', rangeHint:'点按琴键可试听。拖动蓝色圆点或蓝色区域中间来调整音域' },
 es:{ comboTitle:'Combinar ejercicios (hasta 3)', comboHint:'Toca ejercicios para añadirlos en orden. Cada uno empieza 3 segundos después del anterior. Toca una casilla llena para quitarla.', slotEmpty:'Vacío',
-  comboNamePh:'Nombre de la rutina (p. ej. Mi mañana)', myRoutineN:n=>`Mi rutina ${n}`, patTitle:'Crear un patrón de notas', nextUp:(n,s)=>`Siguiente en ${s} s: ${n}`, myTag:'Mi rutina', comboDraft:'Rutina en curso', preview:'Escuchar', pvStop:'Parar', octLo:'Octava baja', octHi:'Octava alta', rangeHint:'Toca una tecla para oírla. Arrastra un punto azul o el centro de la banda para cambiar el registro' },
+  comboNamePh:'Nombre de la rutina (p. ej. Mi mañana)', myRoutineN:n=>`Mi rutina ${n}`, patTitle:'Crear un patrón de notas', nextUp:(n,s)=>`Siguiente en ${s} s: ${n}`, myTag:'Mi rutina', comboDraft:'Rutina en curso', zoomIn:'Ampliar', zoomOut:'Reducir', preview:'Escuchar', pvStop:'Parar', octLo:'Octava baja', octHi:'Octava alta', rangeHint:'Toca una tecla para oírla. Arrastra un punto azul o el centro de la banda para cambiar el registro' },
 };
 const SPEED_T = { ko:{ speedLbl:'빠르기 (드래그해서 조절)' }, en:{ speedLbl:'Speed (drag to adjust)' }, ja:{ speedLbl:'速さ(ドラッグで調整)' }, zh:{ speedLbl:'速度(拖动调整)' }, es:{ speedLbl:'Velocidad (arrastra para ajustar)' } };
 const VOICE_T = { ko:{ male:'남자', female:'여자' }, en:{ male:'Men', female:'Women' }, ja:{ male:'男性', female:'女性' }, zh:{ male:'男生', female:'女生' }, es:{ male:'Hombres', female:'Mujeres' } };
@@ -884,8 +893,10 @@ function detectPitch(full, srFull){
   const T0 = a ? bi - b / (2 * a) : bi;
   const f = sr / T0; return f >= 65 && f <= 1200 ? f : null;
 }
+/* a key tapped on the range keyboard: while stopped, pitch feedback compares your voice with it for a few seconds */
+let refNote = null;
 function targetNow(){
-  if (state !== 'playing') return null;
+  if (state !== 'playing') return refNote && performance.now() < refNote.until ? { m: refNote.m, k: -1, e: refNote } : null;
   const p = ctx.currentTime - t0 - lagEst;
   let cur = null; for (const e of P.ev) { if (e.t <= p) cur = e; else break; }
   if (!cur || cur.cue || p > cur.t + cur.dur + (cur.dur < 0.25 ? 0.15 : 0.05)) return null; // short notes get extra time for a late voice
@@ -1496,9 +1507,10 @@ $('topUp').onclick = () => { change(() => S.top = Math.min(RK_HI, S.top + 1)); p
 const RK_LO = 36, RK_HI = 91, RK_W = [];
 for (let m = RK_LO; m <= RK_HI; m++) if (!SHARP[m % 12]) RK_W.push(m);
 const rkX = m => (SHARP[m % 12] ? RK_W.indexOf(m - 1) + 1 : RK_W.indexOf(m) + 0.5) / RK_W.length * 100; // key centre, % of width
-$('rkeys').innerHTML = RK_W.map(m => `<i data-m="${m}">${m % 12 === 0 ? sci(m) : ''}</i>`).join('')
+$('rkeys').innerHTML = RK_W.map(m => `<i data-m="${m}"${m % 12 === 0 ? ' class="c"' : ''}>${sci(m)}</i>`).join('')
   + Array.from({ length: RK_HI - RK_LO + 1 }, (_, j) => RK_LO + j).filter(m => SHARP[m % 12]).map(m => `<b data-m="${m}" style="left:${rkX(m)}%"></b>`).join('');
 function renderRangeKb(){
+  $('rkZoom').textContent = (rkZoomed ? '− ' + t().zoomOut : '+ ' + t().zoomIn); $('rkZoom').setAttribute('aria-pressed', rkZoomed);
   $('rkeys').querySelectorAll('[data-m]').forEach(k => k.classList.toggle('in', +k.dataset.m >= S.low && +k.dataset.m <= S.top));
   const half = 50 / RK_W.length, a = Math.max(0, rkX(S.low) - half), z = Math.min(100, rkX(S.top) + half);
   $('rband').style.left = `calc(2px + (100% - 4px) * ${a / 100})`; $('rband').style.width = `calc((100% - 4px) * ${(z - a) / 100})`;
@@ -1514,7 +1526,11 @@ function showRange(){
   $('topK').textContent = keyBig(S.top); $('topS').textContent = L === 'ko' ? sci(S.top) : keySmall(S.top);
   renderRangeKb();
 }
-let rkDrag = null;
+let rkDrag = null, rkZoomed = false;
+$('rkZoom').onclick = () => {
+  rkZoomed = !rkZoomed; $('rkwrap').classList.toggle('zoom', rkZoomed); renderRangeKb();
+  if (rkZoomed) { const w = $('rkwrap'), r = $('rkeys'), mid = (rkX(S.low) + rkX(S.top)) / 200 * r.offsetWidth; w.scrollLeft = Math.max(0, mid - w.clientWidth / 2); }
+};
 function rkNote(clientX){ // nearest key (white or black) to the finger
   const r = $('rkeys').getBoundingClientRect(), pct = (clientX - r.left) / r.width * 100;
   let best = RK_LO, d = 1e9;
@@ -1528,7 +1544,7 @@ $('rkb').addEventListener('pointerdown', e => {
   const dl = Math.abs(e.clientX - px(S.low)), dt = Math.abs(e.clientX - px(S.top)), m = rkNote(e.clientX);
   const handle = e.target.closest('#rhLow') ? 'low' : e.target.closest('#rhTop') ? 'top' : null;
   const end = handle || (Math.min(dl, dt) <= 14 ? (dl <= dt ? 'low' : 'top') : null);
-  const mode = end || (m > S.low && m < S.top ? 'move' : null);
+  const mode = end || (m > S.low && m < S.top && !rkZoomed ? 'move' : null); // zoomed in: a swipe scrolls the keyboard instead
   const key = handle ? null : e.target.closest('[data-m]');
   rkDrag = { id: e.pointerId, mode, x: e.clientX, from: m, low: S.low, top: S.top, moved: false, dragging: !!handle, last: null, key: key ? +key.dataset.m : null };
   try { $('rkb').setPointerCapture(e.pointerId); } catch (err) {}
@@ -1552,7 +1568,7 @@ $('rkb').addEventListener('pointermove', e => {
 function rkEnd(e){
   const g = rkDrag; if (!g || (e && e.pointerId !== g.id)) return;
   rkDrag = null;
-  if (!g.dragging) { if (g.key !== null && e && e.type === 'pointerup') previewNote(g.key); return; }
+  if (!g.dragging) { if (g.key !== null && e && e.type === 'pointerup') { previewNote(g.key); refNote = { m: g.key, until: performance.now() + 8000 }; } return; }
   if (!g.moved) return;
   if (g.mode === 'move') { previewNote(S.low); setTimeout(() => previewNote(S.top), 350); }
   S.voice = VOICES.find(v => v.low === S.low && v.top === S.top)?.id || S.voice; change(() => {});
