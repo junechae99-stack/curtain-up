@@ -269,7 +269,7 @@ details.manual .range .step{background:var(--bg)}
 .rec .acc{font:600 15px var(--display);color:var(--accent);font-variant-numeric:tabular-nums;flex:none}
 .warn{font-size:13px;color:var(--off);font-weight:500}
 .note{font-size:12px;color:var(--muted);margin:0}
-.legal{font-size:12px;margin:-12px 0 0}.legal a{color:var(--muted)}
+.legal{font-size:12px;margin:-12px 0 0;color:var(--muted)}.legal a{color:var(--muted);display:inline-block;padding:6px 0}
 
 /* play bar */
 .playbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);
@@ -381,7 +381,7 @@ details.manual .range .step{background:var(--bg)}
   </section>
 
   <p class="note" data-t="note"></p>
-  <p class="legal"><a id="privLink" href="../privacy/" data-t="privacy"></a></p>
+  <p class="legal"><a id="fbLink" href="mailto:alexlim0750@gmail.com" data-t="feedback"></a><span aria-hidden="true" style="margin:0 8px">·</span><a id="privLink" href="../privacy/" data-t="privacy"></a></p>
 </div>
 
 <div class="playbar"><div class="in"><button class="reset" id="resetBtn" data-t="reset"></button><button class="play" id="playBtn"></button></div></div>
@@ -590,7 +590,8 @@ es:{ hLog:'Mi progreso', logEmpty:'Tu práctica aparecerá aquí. Se guarda solo
   noAcc:'Practica con la afinación activada para verla', chart:'Afinación', lastN:n=>`Últimas ${n}`, tipKey:(k,n)=>`${k} te costó ${n} veces esta semana. Practícalo despacio.`,
   recent:'Práctica reciente', today:'Hoy', yesterday:'Ayer', mins:m=>`${m} min` },
 };
-const PRIV_T = { ko:{ privacy:'개인정보 안내' }, en:{ privacy:'Privacy' }, ja:{ privacy:'プライバシー' }, zh:{ privacy:'隐私说明' }, es:{ privacy:'Privacidad' } };
+const PRIV_T = { ko:{ privacy:'개인정보 안내', feedback:'의견 보내기', fbSubj:'싱레디 의견' }, en:{ privacy:'Privacy', feedback:'Send feedback', fbSubj:'Singready feedback' }, ja:{ privacy:'プライバシー', feedback:'ご意見を送る', fbSubj:'Singreadyへのご意見' }, zh:{ privacy:'隐私说明', feedback:'意见反馈', fbSubj:'Singready 意见反馈' }, es:{ privacy:'Privacidad', feedback:'Enviar comentarios', fbSubj:'Comentarios sobre Singready' } };
+const CONTACT = 'alexlim0750@gmail.com';
 Object.keys(EXTRA).forEach(l => Object.assign(T[l], EXTRA[l], COMBO[l], SPEED_T[l], VOICE_T[l], SCORE_T[l], AWAY_T[l], LOG_T[l], PRIV_T[l]));
 /* note naming per language */
 const SCI = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -1377,6 +1378,7 @@ function renderStatic(){
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t()[el.dataset.t]);
   $('lang').value = L;
   $('privLink').href = '../privacy/?lang=' + L;
+  $('fbLink').href = 'mailto:' + CONTACT + '?subject=' + encodeURIComponent(t().fbSubj);
   $('stage').setAttribute('aria-label', t().stageAria);
   $('seek').setAttribute('aria-label', t().seekAria);
   ['lowDown','lowUp','topDown','topUp'].forEach(id => $(id).setAttribute('aria-label', t()[id]));
