@@ -271,6 +271,7 @@ details.manual .range .step{background:var(--bg)}
 .rec .acc{font:600 15px var(--display);color:var(--accent);font-variant-numeric:tabular-nums;flex:none}
 .warn{font-size:13px;color:var(--off);font-weight:500}
 .note{font-size:12px;color:var(--muted);margin:0}
+.result{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:4px 4px 14px 14px;padding:16px 18px;display:flex;flex-direction:column;gap:14px;scroll-margin:16px 0 120px}.result[hidden]{display:none}.result .res-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.result .res-t{font:600 21px/1.2 var(--display);margin:0;text-transform:none;letter-spacing:0;color:var(--ink)}.result .res-d{font-size:12px;color:var(--muted)}.res-acc{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}.res-acc .res-l{display:block;font-size:12px;color:var(--muted)}.res-acc .res-big{font:600 64px/.95 var(--display);color:var(--good)}.res-acc .res-big small{font:600 24px var(--body);margin-left:2px}.res-delta{font-size:13px;font-weight:600;color:var(--muted);padding-bottom:6px}.res-delta.up{color:var(--good)}.res-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.res-stats>div{padding:10px 0 10px 12px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}.res-stats>div:first-child{padding-left:0;border-left:0}.res-stats .res-l{font-size:11.5px;color:var(--muted)}.res-stats .res-v{font:600 20px var(--display)}.res-stats .res-v small{font:600 12px var(--body);margin-left:1px}.res-keys{display:flex;flex-direction:column;gap:7px;font-size:13.5px}.res-keys div{display:flex;justify-content:space-between;gap:8px}.res-keys span{color:var(--muted)}.res-keys .res-good{color:var(--good)}.res-keys .res-warn{color:var(--warn)}.res-note{font-size:13px;color:var(--muted);margin:0}.res-log{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 14px var(--body);cursor:pointer;width:100%}.res-log span{color:var(--accent)}
 .legal{font-size:12px;margin:-12px 0 0;color:var(--muted)}.legal a{color:var(--muted);display:inline-block;padding:6px 0}
 
 /* play bar */
@@ -311,6 +312,8 @@ details.manual .range .step{background:var(--bg)}
       <div class="track-meta"><span id="trackPos"></span><span id="trackTime">0:00</span></div>
     </div>
   </div>
+
+  <section class="result" id="resultCard" hidden aria-live="polite"></section>
 
   <section>
     <h2 data-t="hMic"></h2>
@@ -592,9 +595,15 @@ es:{ hLog:'Mi progreso', logEmpty:'Tu práctica aparecerá aquí. Se guarda solo
   noAcc:'Practica con la afinación activada para verla', chart:'Afinación', lastN:n=>`Últimas ${n}`, tipKey:(k,n)=>`${k} te costó ${n} veces esta semana. Practícalo despacio.`,
   recent:'Práctica reciente', today:'Hoy', yesterday:'Ayer', mins:m=>`${m} min` },
 };
+const RES_T = {
+ko:{ resTitle:'오늘 연습 완료', resAcc:'음정 정확도', resUp:d=>`지난번보다 +${d}%`, resDown:d=>`지난번보다 −${d}%`, resSame:'지난번과 같아요', resFirst:'이 연습의 첫 기록이에요', resStreak:'연속 연습', resTime:'연습 시간', resKeys:'부른 키', resKeysAll:'연습한 키', resN:n=>`${n}<small>개</small>`, resBest:'가장 정확했던 키', resWorst:'더 연습할 키', resNoMic:'음정 피드백(마이크)을 켜고 부르면 정확도도 볼 수 있어요.', resLog:'내 기록 보기' },
+en:{ resTitle:'Practice done', resAcc:'Pitch accuracy', resUp:d=>`+${d}% vs last time`, resDown:d=>`−${d}% vs last time`, resSame:'Same as last time', resFirst:'First score for this exercise', resStreak:'Streak', resTime:'Time', resKeys:'Keys sung', resKeysAll:'Keys', resN:n=>`${n}`, resBest:'Most accurate key', resWorst:'Practice more', resNoMic:'Turn on pitch feedback (mic) to see your accuracy too.', resLog:'See my progress' },
+ja:{ resTitle:'今日の練習完了', resAcc:'音程の正確度', resUp:d=>`前回より +${d}%`, resDown:d=>`前回より −${d}%`, resSame:'前回と同じです', resFirst:'この練習の初めての記録です', resStreak:'連続練習', resTime:'練習時間', resKeys:'歌ったキー', resKeysAll:'練習したキー', resN:n=>`${n}<small>個</small>`, resBest:'いちばん正確だったキー', resWorst:'もっと練習したいキー', resNoMic:'音程フィードバック(マイク)をオンにして歌うと、正確度も見られます。', resLog:'マイ記録を見る' },
+zh:{ resTitle:'今天练习完成', resAcc:'音准准确度', resUp:d=>`比上次 +${d}%`, resDown:d=>`比上次 −${d}%`, resSame:'和上次一样', resFirst:'这是这个练习的第一次记录', resStreak:'连续练习', resTime:'练习时长', resKeys:'唱过的调', resKeysAll:'练习的调', resN:n=>`${n}<small>个</small>`, resBest:'最准的调', resWorst:'需要多练的调', resNoMic:'开启音准反馈(麦克风)来唱,就能看到准确度。', resLog:'查看我的记录' },
+es:{ resTitle:'Práctica terminada', resAcc:'Afinación', resUp:d=>`+${d}% que la última vez`, resDown:d=>`−${d}% que la última vez`, resSame:'Igual que la última vez', resFirst:'Primera puntuación de este ejercicio', resStreak:'Racha', resTime:'Tiempo', resKeys:'Tonos cantados', resKeysAll:'Tonos', resN:n=>`${n}`, resBest:'Tono más afinado', resWorst:'Practica más', resNoMic:'Activa la corrección de afinación (micrófono) para ver también tu afinación.', resLog:'Ver mi progreso' } };
 const PRIV_T = { ko:{ privacy:'개인정보 안내', feedback:'의견 보내기', fbSubj:'싱레디 의견' }, en:{ privacy:'Privacy', feedback:'Send feedback', fbSubj:'Singready feedback' }, ja:{ privacy:'プライバシー', feedback:'ご意見を送る', fbSubj:'Singreadyへのご意見' }, zh:{ privacy:'隐私说明', feedback:'意见反馈', fbSubj:'Singready 意见反馈' }, es:{ privacy:'Privacidad', feedback:'Enviar comentarios', fbSubj:'Comentarios sobre Singready' } };
 const CONTACT = 'alexlim0750@gmail.com';
-Object.keys(EXTRA).forEach(l => Object.assign(T[l], EXTRA[l], COMBO[l], SPEED_T[l], VOICE_T[l], SCORE_T[l], AWAY_T[l], LOG_T[l], PRIV_T[l]));
+Object.keys(EXTRA).forEach(l => Object.assign(T[l], EXTRA[l], COMBO[l], SPEED_T[l], VOICE_T[l], SCORE_T[l], AWAY_T[l], LOG_T[l], PRIV_T[l], RES_T[l]));
 /* note naming per language */
 const SCI = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const LAMP = {
@@ -863,7 +872,7 @@ function watch(){
     if (still >= 2) { pause(); stale = true; $('cue').textContent = t().audioStuck; }
   }, 1000);
 }
-function play(){ if (state === 'playing') return; if (state !== 'paused') { stats = {}; } hist = []; keyDone = -1; begin(state === 'paused' ? P.keys[keyAt(pos)].t : (state === 'done' ? 0 : pos)); }
+function play(){ if (state === 'playing') return; RESULT = null; if (state !== 'paused') { stats = {}; } hist = []; keyDone = -1; begin(state === 'paused' ? P.keys[keyAt(pos)].t : (state === 'done' ? 0 : pos)); }
 
 /* ---------- pitch feedback (microphone) ---------- */
 let mic = null, analyser = null, micBuf = null, micTimer = null, stats = {}, recent = [];
@@ -1101,6 +1110,7 @@ function logSession(sec){
              : { ts:Date.now(), sec:Math.round(sec), acc, w, m:'s', id:S.ex, nm:exName(exById(S.ex)) });
   if (LOG.length > 400) LOG = LOG.slice(-400);
   saveLog(); renderLog();
+  return LOG[LOG.length - 1];
 }
 function logName(e){
   if (e.m === 'r') { const r = allRoutines().find(x => x.id === e.id); return r ? routineName(r) : e.nm; }
@@ -1277,9 +1287,47 @@ function showAt(p, live){
 function loop(){
   if (state !== 'playing') return;
   const p = ctx.currentTime - t0;
-  if (p >= P.total) { silence(); logSession(P.total); state = 'done'; pos = 0; paint(); return; }
+  if (p >= P.total) { silence(); RESULT = logSession(P.total) || null; state = 'done'; pos = 0; paint(); if (RESULT) revealResult(); return; }
   showAt(scrubbing ? scrubVal : p, !scrubbing); // while dragging, preview the dragged spot; audio keeps playing
   requestAnimationFrame(loop);
+}
+/* ---------- result card after a finished practice ---------- */
+let RESULT = null;
+function renderResult(){
+  const box = $('resultCard');
+  if (state !== 'done' || !RESULT) { box.hidden = true; box.innerHTML = ''; return; }
+  const e = RESULT, T_ = t(), st = logStats();
+  const prev = LOG.filter(x => x !== e && x.m === e.m && x.id === e.id && x.acc !== null && x.ts < e.ts).pop();
+  const date = new Date(e.ts).toLocaleDateString(L, { month:'short', day:'numeric' });
+  const mmss = `${Math.floor(e.sec / 60)}:${String(e.sec % 60).padStart(2, '0')}`;
+  let accHtml = '', keysHtml = '', keysLbl = T_.resKeysAll, keysN = P.keys.length;
+  if (e.acc !== null) {
+    const entries = sungKeys(), rate = ([, x]) => x.hit / x.n;
+    entries.sort((a, b) => rate(b) - rate(a));
+    keysLbl = T_.resKeys; keysN = entries.length;
+    let delta = `<span class="res-delta">${T_.resFirst}</span>`;
+    if (prev) { const d = e.acc - prev.acc; delta = `<span class="res-delta${d > 0 ? ' up' : ''}">${d > 0 ? T_.resUp(d) : d < 0 ? T_.resDown(-d) : T_.resSame}</span>`; }
+    accHtml = `<div class="res-acc"><div><span class="res-l">${T_.resAcc}</span><span class="res-big">${e.acc}<small>%</small></span></div>${delta}</div>`;
+    if (entries.length) {
+      const nm = k => esc(noteLabel(P.keys[+k].root)), worst = entries[entries.length - 1];
+      keysHtml = `<div class="res-keys"><div><span>${T_.resBest}</span><b class="res-good">${nm(entries[0][0])}</b></div>`
+        + (entries.length > 1 && rate(worst) < 0.7 ? `<div><span>${T_.resWorst}</span><b class="res-warn">${nm(worst[0])}</b></div>` : '') + `</div>`;
+    }
+  }
+  box.innerHTML = `<div class="res-h"><h2 class="res-t">${T_.resTitle}</h2><span class="res-d">${esc(date)} · ${esc(logName(e))}</span></div>`
+    + accHtml
+    + `<div class="res-stats"><div><span class="res-l">${T_.resStreak}</span><span class="res-v">${st.streak}<small>${T_.days}</small></span></div>`
+    + `<div><span class="res-l">${T_.resTime}</span><span class="res-v">${mmss}</span></div>`
+    + `<div><span class="res-l">${keysLbl}</span><span class="res-v">${T_.resN(keysN)}</span></div></div>`
+    + keysHtml
+    + (e.acc === null ? `<p class="res-note">${T_.resNoMic}</p>` : '')
+    + `<button type="button" class="res-log" id="resLog">${T_.resLog}<span aria-hidden="true">→</span></button>`;
+  box.hidden = false;
+  $('resLog').onclick = () => $('logBox').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+function revealResult(){
+  const box = $('resultCard'); if (box.hidden) return;
+  box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
 }
 function paint(){
   state === 'playing' ? wakeOn() : wakeOff();
@@ -1290,6 +1338,7 @@ function paint(){
   $('liveText').textContent = t().st[state];
   $('playBtn').textContent = state === 'playing' ? t().pause : state === 'paused' ? t().resume : state === 'done' ? t().again : t().start;
   $('playBtn').disabled = !!P.empty;
+  renderResult();
   if (P.empty) {
     $('keyK').textContent = '—'; $('keySci').textContent = ''; $('peakBox').hidden = true; $('keyBox').classList.add('one'); $('keyBox').classList.remove('sing'); $('nowBox').hidden = true; $('lamps').innerHTML = ''; lampSig = '';
     $('exName').textContent = ''; $('catTab').textContent = ''; $('cue').textContent = t().cueEmpty;
