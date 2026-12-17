@@ -385,7 +385,7 @@ details.manual .range .step{background:var(--bg)}
   </section>
 
   <p class="note" data-t="note"></p>
-  <p class="legal"><a id="fbLink" href="mailto:alexlim0750@gmail.com" data-t="feedback"></a><span aria-hidden="true" style="margin:0 8px">·</span><a id="privLink" href="../privacy/" data-t="privacy"></a></p>
+  <p class="legal"><a id="gdLink" href="/guide/" data-t="lkGuide"></a><span aria-hidden="true" style="margin:0 8px">·</span><a id="wuLink" href="/warmup/" data-t="lkWarm"></a><span aria-hidden="true" style="margin:0 8px">·</span><a id="faqLink" href="/faq/" data-t="lkFaq"></a><br><a id="fbLink" href="mailto:alexlim0750@gmail.com" data-t="feedback"></a><span aria-hidden="true" style="margin:0 8px">·</span><a id="privLink" href="../privacy/" data-t="privacy"></a></p>
 </div>
 
 <div class="playbar"><div class="in"><button class="reset" id="resetBtn" data-t="reset"></button><button class="play" id="playBtn"></button></div></div>
@@ -600,7 +600,7 @@ en:{ resTitle:'Practice done', resAcc:'Pitch accuracy', resUp:d=>`+${d}% vs last
 ja:{ resTitle:'今日の練習完了', resAcc:'音程の正確度', resUp:d=>`前回より +${d}%`, resDown:d=>`前回より −${d}%`, resSame:'前回と同じです', resFirst:'この練習の初めての記録です', resStreak:'連続練習', resTime:'練習時間', resKeys:'歌ったキー', resKeysAll:'練習したキー', resN:n=>`${n}<small>個</small>`, resBest:'いちばん正確だったキー', resWorst:'もっと練習したいキー', resNoMic:'音程フィードバック(マイク)をオンにして歌うと、正確度も見られます。', resLog:'マイ記録を見る' },
 zh:{ resTitle:'今天练习完成', resAcc:'音准准确度', resUp:d=>`比上次 +${d}%`, resDown:d=>`比上次 −${d}%`, resSame:'和上次一样', resFirst:'这是这个练习的第一次记录', resStreak:'连续练习', resTime:'练习时长', resKeys:'唱过的调', resKeysAll:'练习的调', resN:n=>`${n}<small>个</small>`, resBest:'最准的调', resWorst:'需要多练的调', resNoMic:'开启音准反馈(麦克风)来唱,就能看到准确度。', resLog:'查看我的记录' },
 es:{ resTitle:'Práctica terminada', resAcc:'Afinación', resUp:d=>`+${d}% que la última vez`, resDown:d=>`−${d}% que la última vez`, resSame:'Igual que la última vez', resFirst:'Primera puntuación de este ejercicio', resStreak:'Racha', resTime:'Tiempo', resKeys:'Tonos cantados', resKeysAll:'Tonos', resN:n=>`${n}`, resBest:'Tono más afinado', resWorst:'Practica más', resNoMic:'Activa la corrección de afinación (micrófono) para ver también tu afinación.', resLog:'Ver mi progreso' } };
-const PRIV_T = { ko:{ privacy:'개인정보 안내', feedback:'의견 보내기', fbSubj:'싱레디 의견' }, en:{ privacy:'Privacy', feedback:'Send feedback', fbSubj:'Singready feedback' }, ja:{ privacy:'プライバシー', feedback:'ご意見を送る', fbSubj:'Singreadyへのご意見' }, zh:{ privacy:'隐私说明', feedback:'意见反馈', fbSubj:'Singready 意见反馈' }, es:{ privacy:'Privacidad', feedback:'Enviar comentarios', fbSubj:'Comentarios sobre Singready' } };
+const PRIV_T = { ko:{ privacy:'개인정보 안내', feedback:'의견 보내기', fbSubj:'싱레디 의견', lkGuide:'사용법', lkWarm:'목풀기 가이드', lkFaq:'자주 묻는 질문' }, en:{ privacy:'Privacy', feedback:'Send feedback', fbSubj:'Singready feedback', lkGuide:'How to use', lkWarm:'Warm-up guide', lkFaq:'FAQ' }, ja:{ privacy:'プライバシー', feedback:'ご意見を送る', fbSubj:'Singreadyへのご意見', lkGuide:'使い方 (英語)', lkWarm:'ウォームアップガイド (英語)', lkFaq:'FAQ (英語)' }, zh:{ privacy:'隐私说明', feedback:'意见反馈', fbSubj:'Singready 意见反馈', lkGuide:'使用方法 (英文)', lkWarm:'热身指南 (英文)', lkFaq:'常见问题 (英文)' }, es:{ privacy:'Privacidad', feedback:'Enviar comentarios', fbSubj:'Comentarios sobre Singready', lkGuide:'Cómo usar (inglés)', lkWarm:'Guía de calentamiento (inglés)', lkFaq:'Preguntas frecuentes (inglés)' } };
 const CONTACT = 'alexlim0750@gmail.com';
 Object.keys(EXTRA).forEach(l => Object.assign(T[l], EXTRA[l], COMBO[l], SPEED_T[l], VOICE_T[l], SCORE_T[l], AWAY_T[l], LOG_T[l], PRIV_T[l], RES_T[l]));
 /* note naming per language */
@@ -1428,6 +1428,8 @@ function renderStatic(){
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t()[el.dataset.t]);
   $('lang').value = L;
   $('privLink').href = '../privacy/?lang=' + L;
+  const gp = L === 'ko' ? '/' : '/en/';
+  $('gdLink').href = gp + 'guide/'; $('wuLink').href = gp + 'warmup/'; $('faqLink').href = gp + 'faq/';
   $('fbLink').href = 'mailto:' + CONTACT + '?subject=' + encodeURIComponent(t().fbSubj);
   $('stage').setAttribute('aria-label', t().stageAria);
   $('seek').setAttribute('aria-label', t().seekAria);
