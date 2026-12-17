@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Singready · 개인정보 안내</title>
+<meta name="description" content="Singready(싱레디) 개인정보 처리 안내 / Privacy policy">
+<style>
+:root{--bg:#f4f5f2;--surface:#fcfcfa;--ink:#1c2333;--muted:#545c70;--line:#d5d9e1;--accent:#2a54c8;
+  --body:"Apple SD Gothic Neo","Malgun Gothic","Hiragino Sans","Yu Gothic","PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --display:Georgia,"Noto Serif KR","AppleMyungjo",serif;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#10131a;--surface:#171b24;--ink:#e8ebf2;--muted:#a3abbd;--line:#2c3343;--accent:#86a2ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10131a;--surface:#171b24;--ink:#e8ebf2;--muted:#a3abbd;--line:#2c3343;--accent:#86a2ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);
+  padding:24px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+main{max-width:560px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.back{color:var(--accent);text-decoration:none;font-weight:600}
+select{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:0 12px;min-height:40px;font:500 13px var(--body)}
+h1{font:600 26px/1.3 var(--display);margin:0 0 4px}
+.date{color:var(--muted);font-size:13px;margin:0 0 20px}
+.lead{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 24px}
+h2{font-size:16px;margin:28px 0 6px}
+p{margin:0 0 10px}
+a{color:var(--accent);word-break:break-all}
+.foot{color:var(--muted);font-size:13px;margin-top:32px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="back" id="back" href="../"></a>
+    <select id="lang" aria-label="Language">
+      <option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">中文</option><option value="es">Español</option>
+    </select>
+  </div>
+  <article id="doc"></article>
+</main>
+<script>
+const EMAIL = 'alexlim0750@gmail.com';
+const UPDATED = '2026-12-17';
+const mail = `<a href="mailto:${EMAIL}">${EMAIL}</a>`;
+const D = {
+ko:{ title:'개인정보 안내', back:'← 싱레디로 돌아가기', date:'최종 수정일',
+ lead:'싱레디는 회원가입, 광고, 방문자 분석이 없고 서버에 개인정보를 모으지 않아요. 연습 기록과 설정은 모두 내 휴대폰에만 저장돼요.',
+ s:[
+  ['마이크','음정 피드백을 켜면 노래하는 음을 재기 위해 마이크를 사용해요. 소리는 휴대폰 안에서 실시간으로 분석만 하고, <b>녹음하거나 어디로 보내지 않아요.</b> 마이크는 직접 켤 때만 쓰이고, 언제든 끌 수 있어요.'],
+  ['휴대폰에 저장되는 것','고른 목소리, 음역, 빠르기, 만든 패턴과 루틴, 언어 같은 설정과 ‘내 기록’(날짜, 연습 이름, 음정 점수)은 브라우저 저장 공간(localStorage)에만 저장돼요. 저희는 이 정보를 볼 수 없어요. 브라우저의 사이트 데이터를 지우면 함께 지워져요.'],
+  ['언어','처음 열 때 휴대폰의 언어 설정을 보고 화면 언어를 정해요. 이 정보는 어디로 보내지 않아요.'],
+  ['외부 서비스','사이트는 GitHub Pages(GitHub, Inc.)에서 제공되고, 글자 모양은 Google Fonts(Google LLC)에서 불러와요. 접속할 때 이 회사들이 IP 주소, 브라우저 종류 같은 기본 접속 정보를 받을 수 있으며, 그 처리는 각 회사의 개인정보 처리방침을 따라요.'],
+  ['쿠키와 광고','쿠키, 광고, 방문자 추적 도구를 쓰지 않아요.'],
+  ['아이들','누구나 쓸 수 있고, 아이에게서 따로 받는 정보도 없어요.'],
+  ['바뀔 때','안내 내용이 바뀌면 이 페이지에 바로 반영하고 위의 수정일을 바꿔요. 나중에 앱이나 유료 기능이 생겨 받는 정보가 달라지면 미리 알려 드려요.'],
+  ['문의',`궁금한 점이나 의견은 ${mail} 로 보내 주세요.`] ] },
+en:{ title:'Privacy', back:'← Back to Singready', date:'Last updated',
+ lead:'Singready has no sign-up, no ads and no analytics, and it does not collect personal data on any server. Your practice records and settings stay on your own phone.',
+ s:[
+  ['Microphone','When you turn on pitch feedback, Singready uses the microphone to measure the notes you sing. The sound is analysed live on your device only; it is <b>never recorded or sent anywhere.</b> The mic is used only when you turn it on, and you can turn it off at any time.'],
+  ['What is stored on your phone','Your settings (voice, range, speed, your own patterns and routines, language) and “My progress” (date, exercise name, pitch score) are kept only in your browser’s storage (localStorage). We cannot see them. Clearing the site data in your browser deletes them.'],
+  ['Language','On first visit the app reads your device language to pick the screen language. This is not sent anywhere.'],
+  ['Third-party services','The site is hosted on GitHub Pages (GitHub, Inc.) and loads fonts from Google Fonts (Google LLC). When you visit, these companies may receive basic connection data such as your IP address and browser type, handled under their own privacy policies.'],
+  ['Cookies and ads','We use no cookies, ads or tracking tools.'],
+  ['Children','Anyone can use Singready, and we collect nothing from children either.'],
+  ['Changes','If this notice changes, we update this page and the date above. If a future app or paid feature changes what data is handled, we will tell you beforehand.'],
+  ['Contact',`Questions or feedback: ${mail}`] ] },
+ja:{ title:'プライバシーについて', back:'← Singreadyに戻る', date:'最終更新日',
+ lead:'Singreadyには会員登録・広告・アクセス解析がなく、サーバーで個人情報を集めません。練習記録と設定はすべてあなたのスマホの中だけに保存されます。',
+ s:[
+  ['マイク','音程フィードバックをオンにすると、歌った音を測るためにマイクを使います。音は端末の中でリアルタイムに分析するだけで、<b>録音したりどこかへ送ったりはしません。</b>マイクは自分でオンにしたときだけ使われ、いつでもオフにできます。'],
+  ['スマホに保存されるもの','声の種類、音域、速さ、作ったパターンとルーティン、言語などの設定と「マイ記録」(日付、練習名、音程スコア)は、ブラウザの保存領域(localStorage)だけに保存されます。私たちはこれを見ることができません。ブラウザのサイトデータを消すと一緒に消えます。'],
+  ['言語','初めて開くとき、端末の言語設定を見て画面の言語を決めます。この情報はどこにも送りません。'],
+  ['外部サービス','サイトはGitHub Pages(GitHub, Inc.)で提供され、フォントはGoogle Fonts(Google LLC)から読み込みます。アクセス時にこれらの会社がIPアドレスやブラウザの種類などの基本的な接続情報を受け取ることがあり、その扱いは各社のプライバシーポリシーに従います。'],
+  ['Cookieと広告','Cookie、広告、トラッキングツールは使いません。'],
+  ['お子さま','どなたでも使え、お子さまから集める情報もありません。'],
+  ['変更','内容が変わったときはこのページと上の日付を更新します。将来アプリや有料機能で扱う情報が変わる場合は事前にお知らせします。'],
+  ['お問い合わせ',`ご質問やご意見は ${mail} までお送りください。`] ] },
+zh:{ title:'隐私说明', back:'← 返回 Singready', date:'最后更新',
+ lead:'Singready 没有注册、广告和访问统计,也不在任何服务器上收集个人信息。你的练习记录和设置只保存在你自己的手机上。',
+ s:[
+  ['麦克风','开启音准反馈时,Singready 会用麦克风测量你唱的音。声音只在你的设备上实时分析,<b>不会录音,也不会发送到任何地方。</b>只有你主动开启时才使用麦克风,随时可以关闭。'],
+  ['保存在手机上的内容','你的设置(声部、音域、速度、自制的音型和练习组合、语言)和“我的记录”(日期、练习名称、音准分数)只保存在浏览器的存储空间(localStorage)中。我们看不到这些内容。清除浏览器的网站数据后会一并删除。'],
+  ['语言','首次打开时会读取设备的语言设置来决定界面语言。此信息不会被发送。'],
+  ['第三方服务','网站由 GitHub Pages(GitHub, Inc.)托管,字体从 Google Fonts(Google LLC)加载。访问时这些公司可能会收到 IP 地址、浏览器类型等基本连接信息,并按其各自的隐私政策处理。'],
+  ['Cookie 与广告','我们不使用 Cookie、广告或追踪工具。'],
+  ['儿童','任何人都可以使用,我们也不会向儿童收集任何信息。'],
+  ['变更','如有变更,我们会更新本页及上方日期。如果将来的应用或付费功能改变了处理的数据,我们会事先告知。'],
+  ['联系我们',`如有问题或建议,请发送至 ${mail}`] ] },
+es:{ title:'Privacidad', back:'← Volver a Singready', date:'Última actualización',
+ lead:'Singready no tiene registro, ni anuncios, ni analítica, y no recopila datos personales en ningún servidor. Tus registros de práctica y tus ajustes se quedan en tu propio teléfono.',
+ s:[
+  ['Micrófono','Cuando activas la corrección de afinación, Singready usa el micrófono para medir las notas que cantas. El sonido se analiza en tiempo real solo en tu dispositivo; <b>nunca se graba ni se envía a ningún sitio.</b> El micrófono solo se usa cuando tú lo activas y puedes apagarlo en cualquier momento.'],
+  ['Qué se guarda en tu teléfono','Tus ajustes (voz, tesitura, velocidad, tus patrones y rutinas, idioma) y “Mi progreso” (fecha, nombre del ejercicio, puntuación de afinación) se guardan solo en el almacenamiento del navegador (localStorage). Nosotros no podemos verlos. Si borras los datos del sitio en tu navegador, se eliminan.'],
+  ['Idioma','La primera vez, la app lee el idioma de tu dispositivo para elegir el idioma de la pantalla. No se envía a ningún sitio.'],
+  ['Servicios de terceros','El sitio está alojado en GitHub Pages (GitHub, Inc.) y carga las fuentes desde Google Fonts (Google LLC). Al visitarlo, estas empresas pueden recibir datos básicos de conexión, como tu dirección IP y tu tipo de navegador, que tratan según sus propias políticas de privacidad.'],
+  ['Cookies y anuncios','No usamos cookies, anuncios ni herramientas de seguimiento.'],
+  ['Menores','Cualquiera puede usar Singready y tampoco recopilamos nada de menores.'],
+  ['Cambios','Si este aviso cambia, actualizaremos esta página y la fecha de arriba. Si una futura app o función de pago cambia los datos que se tratan, te avisaremos antes.'],
+  ['Contacto',`Preguntas o comentarios: ${mail}`] ] }
+};
+const q = new URLSearchParams(location.search).get('lang');
+let saved = ''; try { saved = (JSON.parse(localStorage.getItem('curtainup-test') || '{}') || {}).lang || ''; } catch(e) {}
+const nav = (navigator.language || 'ko').slice(0, 2).toLowerCase();
+let L = D[q] ? q : D[saved] ? saved : D[nav] ? nav : 'en';
+function render(){
+  const d = D[L];
+  document.documentElement.lang = L;
+  document.title = 'Singready · ' + d.title;
+  document.getElementById('lang').value = L;
+  document.getElementById('back').textContent = d.back;
+  document.getElementById('doc').innerHTML =
+    `<h1>${d.title}</h1><p class="date">${d.date}: ${UPDATED}</p><p class="lead">${d.lead}</p>` +
+    d.s.map(([h, b]) => `<h2>${h}</h2><p>${b}</p>`).join('') +
+    `<p class="foot">Singready (싱레디) · singready.app</p>`;
+}
+document.getElementById('lang').onchange = e => { L = e.target.value; render(); };
+render();
+</script>
+</body>
+</html>
