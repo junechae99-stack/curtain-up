@@ -224,7 +224,7 @@ details.manual .range .step{background:var(--bg)}
 .meter-bar{position:relative;height:12px;background:linear-gradient(var(--stage-ink),var(--stage-ink)) 0 50%/100% 1px no-repeat}
 .meter-bar::before{content:"";position:absolute;left:30%;right:30%;top:1px;bottom:1px;border-radius:2px;background:var(--good-band)}
 .meter-bar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--stage-ink)}
-.needle{position:absolute;top:-6px;width:3px;height:24px;border-radius:2px;background:var(--stage-muted);left:50%;transform:translateX(-50%);transition:left .15s ease-out,background-color .2s;z-index:1}
+.needle{position:absolute;top:-6px;width:3px;height:24px;border-radius:2px;background:var(--stage-muted);left:50%;transform:translateX(-50%);transition:background-color .2s;z-index:1;will-change:transform}
 .needle.good{background:var(--good)} .needle.warn{background:var(--warn)} .needle.off{background:var(--off)}
 .meter-text{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:500 12px var(--body);color:var(--stage-muted);font-variant-numeric:tabular-nums}
 .verdict{font:600 17px/1.1 var(--display);color:var(--stage-ink)}
@@ -1069,6 +1069,26 @@ async function diagSwitch(){
   }
   diagRender();
 }
+/* the needle glides on its own animation frames toward the latest reading, so it moves smoothly
+   even when readings come unevenly (some Android phones); transform only, no layout work */
+const NDL = new Map(); let ndlRaf = 0, ndlT = 0;
+function setNeedle(el, pct){
+  el.dataset.pos = pct;
+  let st = NDL.get(el); if (!st) { st = { cur:50, tgt:50 }; NDL.set(el, st); }
+  st.tgt = pct;
+  if (!ndlRaf) { ndlT = performance.now(); ndlRaf = requestAnimationFrame(ndlStep) || 0; }
+}
+function ndlStep(now){
+  const dt = Math.min(0.1, Math.max(0, (now - ndlT) / 1000)); ndlT = now;
+  const k = 1 - Math.exp(-dt / 0.07); let moving = false; // ~70 ms to close most of the gap
+  NDL.forEach((st, el) => {
+    st.cur += (st.tgt - st.cur) * k;
+    if (Math.abs(st.tgt - st.cur) < 0.05) st.cur = st.tgt; else moving = true;
+    const w = el.parentNode ? el.parentNode.clientWidth : 0;
+    el.style.transform = `translateX(calc(${((st.cur - 50) / 100 * w).toFixed(1)}px - 50%))`;
+  });
+  ndlRaf = moving ? requestAnimationFrame(ndlStep) : 0;
+}
 function micTick(){
   const t1 = performance.now();
   if (dg.last) { const g = t1 - dg.last; dg.gaps++; dg.gapSum += g; dg.gapMax = Math.max(dg.gapMax, g); }
@@ -1107,19 +1127,19 @@ function micTick(){
     if (shownCls === null || candN >= 3) shownCls = candCls;
     cls = shownCls === 'good' ? 'good' : shownCls.slice(0, -1).replace('oct', 'warn');
     text = { good:t().inTune, warnH:t().sharpS, warnL:t().flatS, offH:t().sharp, offL:t().flat, octL:t().octLow, octH:t().octHigh }[shownCls];
-    needle.style.left = (shownCls === 'octL' ? 0 : shownCls === 'octH' ? 100 : 50 + Math.max(-50, Math.min(50, smC / 2))) + '%';
+    setNeedle(needle, shownCls === 'octL' ? 0 : shownCls === 'octH' ? 100 : 50 + Math.max(-50, Math.min(50, smC / 2)));
     $('myNote').textContent = t().myNote(noteLabel(Math.round(m ?? tg.m + smC / 100)), cents);
   } else if (tg && smC !== null && gap <= 6) {
     return; // between notes or a brief gap: keep the needle where it is
   } else {
     shownCls = null; candCls = null;
-    text = tg ? t().noVoice : t().waiting; needle.style.left = '50%';
+    text = tg ? t().noVoice : t().waiting; setNeedle(needle, 50);
     $('myNote').textContent = m !== null ? t().myNote(noteLabel(Math.round(m)), null) : '';
   }
   needle.className = 'needle ' + cls; vd.className = 'verdict ' + cls; vd.textContent = text;
   if (tg && tg.e === refNote) { // the same reading, also right under the range keyboard
     if (raw !== null) refNote.until = Math.max(refNote.until, performance.now() + 2500); // keep listening while you sing
-    $('rkNeedle').style.left = needle.style.left; $('rkNeedle').className = needle.className;
+    setNeedle($('rkNeedle'), +needle.dataset.pos || 50); $('rkNeedle').className = needle.className;
     $('rkVerdict').className = vd.className; $('rkVerdict').textContent = text; $('rkMy').textContent = $('myNote').textContent;
   }
   const tot = sungKeys().reduce((acc, [, s]) => (acc.h += s.hit, acc.n += s.n, acc), { h:0, n:0 });
@@ -1784,7 +1804,7 @@ function showRef(m){
   refNote = { m, from: performance.now() + 800, until: performance.now() + 8000 }; // from: let the piano die away so the mic doesn't judge the piano
   $('rkMeter').hidden = false;
   $('rkTarget').innerHTML = `${esc(t().rkGoal)} <b>${esc(noteLabel(m))}</b>`;
-  $('rkBar').hidden = !mic; $('rkNeedle').style.left = '50%'; $('rkNeedle').className = 'needle';
+  $('rkBar').hidden = !mic; setNeedle($('rkNeedle'), 50); $('rkNeedle').className = 'needle';
   $('rkVerdict').textContent = mic ? t().waiting : ''; $('rkVerdict').className = 'verdict';
   $('rkMy').textContent = mic ? '' : t().rkNeedMic;
   clearInterval(refHide);
