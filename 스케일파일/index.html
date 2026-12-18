@@ -245,6 +245,7 @@ details.manual .range .step{background:var(--bg)}
 .summary{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 /* my progress: two stat cards, a small bar chart, a tip on a yellow index card, recent sessions */
 .logbody{display:grid;gap:10px}
+.sheet-bg{position:fixed;inset:0;z-index:20;background:rgba(20,26,40,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}.sheet-bg[hidden]{display:none}.sheet{background:var(--surface);color:var(--ink);width:100%;max-width:440px;max-height:calc(100% - 16px);overflow:auto;border-top:3px solid var(--accent);border-radius:6px 6px 16px 16px;padding:20px;display:grid;gap:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);outline:none}.sheet h2{font:600 22px/1.2 var(--display);margin:0;text-transform:none;letter-spacing:0;color:var(--ink)}.sheet .why{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted)}.sheet .price{font:600 17px var(--body)}.sheet .price small{display:block;font:400 12.5px var(--body);color:var(--muted);margin-top:2px}.sheet ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px}.sheet li{display:flex;gap:9px;align-items:baseline}.sheet li::before{content:"\2713";color:var(--accent);font-weight:700}.sheet li small{color:var(--muted);font-size:12px;margin-left:4px}.sheet .acts{display:flex;gap:8px}.sheet .acts .btn{flex:1;min-height:46px;font-size:14px}.sheet .msg{margin:0;font-size:13px;color:var(--warn)}.sheet .msg:empty{display:none}.limitnote{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--warn)}.limitnote button{font:inherit;color:var(--accent);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 .bak{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:grid;gap:6px}.bak-h{font-size:13px;font-weight:600}.bak-hint{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}.bak-row{display:flex;gap:8px;flex-wrap:wrap}.bak-row .btn{flex:1 1 140px;min-height:42px}.bak-last{margin:0;font-size:12.5px;color:var(--ink)}.bak-last.warn{color:var(--warn)}.res-bak{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:10px}.res-bak p{margin:0;font-size:13px;line-height:1.45}.res-bak div{display:flex;gap:8px}.res-bak .btn{flex:1;min-height:42px}.bak-msg{margin:0;font-size:12.5px;line-height:1.45;color:var(--good)}.bak-msg:empty{display:none}.bak-msg.err{color:var(--warn)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .stat{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;display:grid;gap:4px;align-content:start}
@@ -324,6 +325,7 @@ details.manual .range .step{background:var(--bg)}
         <input class="speed-range" id="micVol" type="range" min="0.1" max="1" step="0.05"></div>
       <p class="micmsg" id="micMsg"></p>
       <div class="diag" id="diag" hidden><button type="button" id="diagMode"></button><pre id="diagOut"></pre></div>
+      <div class="diag" id="plusTest" hidden><button type="button" id="plusTestBtn"></button></div>
     </div>
   </section>
 
@@ -399,6 +401,7 @@ details.manual .range .step{background:var(--bg)}
 
 <div class="playbar"><div class="in"><button class="reset" id="resetBtn" data-t="reset"></button><button class="play" id="playBtn"></button></div></div>
 
+<div class="sheet-bg" id="plusSheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="plusTitle" tabindex="-1" id="plusBox"></div></div>
 <script>
 /* ---------- i18n ---------- */
 const T = {
@@ -609,6 +612,22 @@ en:{ resTitle:'Practice done', resAcc:'Pitch accuracy', resUp:d=>`+${d}% vs last
 ja:{ resTitle:'今日の練習完了', resAcc:'音程の正確度', resUp:d=>`前回より +${d}%`, resDown:d=>`前回より −${d}%`, resSame:'前回と同じです', resFirst:'この練習の初めての記録です', resStreak:'連続練習', resTime:'練習時間', resKeys:'歌ったキー', resKeysAll:'練習したキー', resN:n=>`${n}<small>個</small>`, resBest:'いちばん正確だったキー', resWorst:'もっと練習したいキー', resNoMic:'音程フィードバック(マイク)をオンにして歌うと、正確度も見られます。', resLog:'マイ記録を見る' },
 zh:{ resTitle:'今天练习完成', resAcc:'音准准确度', resUp:d=>`比上次 +${d}%`, resDown:d=>`比上次 −${d}%`, resSame:'和上次一样', resFirst:'这是这个练习的第一次记录', resStreak:'连续练习', resTime:'练习时长', resKeys:'唱过的调', resKeysAll:'练习的调', resN:n=>`${n}<small>个</small>`, resBest:'最准的调', resWorst:'需要多练的调', resNoMic:'开启音准反馈(麦克风)来唱,就能看到准确度。', resLog:'查看我的记录' },
 es:{ resTitle:'Práctica terminada', resAcc:'Afinación', resUp:d=>`+${d}% que la última vez`, resDown:d=>`−${d}% que la última vez`, resSame:'Igual que la última vez', resFirst:'Primera puntuación de este ejercicio', resStreak:'Racha', resTime:'Tiempo', resKeys:'Tonos cantados', resKeysAll:'Tonos', resN:n=>`${n}`, resBest:'Tono más afinado', resWorst:'Practica más', resNoMic:'Activa la corrección de afinación (micrófono) para ver también tu afinación.', resLog:'Ver mi progreso' } };
+const PLUS_T = {
+ko:{ plusTitle:'싱레디 플러스', plusPrice:'2,900원', plusOnce:'한 번 결제하면 계속 쓸 수 있어요', plusWhyR:'무료로는 내 루틴을 1개까지 저장할 수 있어요.', plusWhyP:'무료로는 내 패턴을 1개까지 저장할 수 있어요.', plusWhy:'광고 없이, 더 많이 저장하며 연습해 보세요.',
+  plusF:['광고 없이 연습','내 루틴 · 내 패턴 무제한 저장','지난 기록 전체 보기와 분석','피아노 녹음으로 내 스케일 만들기'], plusSoonTag:'준비 중', plusSoonF:[2,3], plusBuy:'플러스 받기', plusLater:'나중에',
+  plusSoon:'플러스는 곧 나올 앱에서 살 수 있어요.', limitNote:'무료로는 1개까지 저장할 수 있어요. 지금 것을 지우거나', limitMore:'플러스 알아보기' },
+en:{ plusTitle:'Singready Plus', plusPrice:'$1.99', plusOnce:'Pay once, keep it', plusWhyR:'The free version saves 1 routine of your own.', plusWhyP:'The free version saves 1 pattern of your own.', plusWhy:'Practice without ads and save as much as you like.',
+  plusF:['No ads','Unlimited routines and patterns of your own','Your full history and analysis','Make your own scale by recording a piano'], plusSoonTag:'coming soon', plusSoonF:[2,3], plusBuy:'Get Plus', plusLater:'Later',
+  plusSoon:'Plus will be available in the app, coming soon.', limitNote:'The free version saves 1. Delete the one you have, or', limitMore:'see Plus' },
+ja:{ plusTitle:'Singready プラス', plusPrice:'$1.99', plusOnce:'一度の購入でずっと使えます', plusWhyR:'無料版ではマイルーティンを1つまで保存できます。', plusWhyP:'無料版ではマイパターンを1つまで保存できます。', plusWhy:'広告なしで、もっと保存しながら練習しましょう。',
+  plusF:['広告なしで練習','マイルーティン・マイパターンを無制限に保存','これまでの記録すべてと分析','ピアノを録音して自分のスケールを作る'], plusSoonTag:'準備中', plusSoonF:[2,3], plusBuy:'プラスにする', plusLater:'あとで',
+  plusSoon:'プラスはまもなく公開のアプリで購入できます。', limitNote:'無料版では1つまで保存できます。今あるものを削除するか、', limitMore:'プラスを見る' },
+zh:{ plusTitle:'Singready Plus', plusPrice:'$1.99', plusOnce:'一次购买,永久使用', plusWhyR:'免费版只能保存 1 个我的组合。', plusWhyP:'免费版只能保存 1 个我的音型。', plusWhy:'无广告练习,想存多少就存多少。',
+  plusF:['无广告练习','无限保存我的组合和音型','查看全部历史记录与分析','录下钢琴,做成自己的音阶'], plusSoonTag:'即将推出', plusSoonF:[2,3], plusBuy:'获取 Plus', plusLater:'以后再说',
+  plusSoon:'Plus 将在即将推出的 App 中购买。', limitNote:'免费版只能保存 1 个。可以删除现有的,或', limitMore:'了解 Plus' },
+es:{ plusTitle:'Singready Plus', plusPrice:'$1.99', plusOnce:'Pagas una vez y es tuyo', plusWhyR:'La versión gratuita guarda 1 rutina propia.', plusWhyP:'La versión gratuita guarda 1 patrón propio.', plusWhy:'Practica sin anuncios y guarda todo lo que quieras.',
+  plusF:['Sin anuncios','Rutinas y patrones propios ilimitados','Todo tu historial y análisis','Crea tu escala grabando un piano'], plusSoonTag:'próximamente', plusSoonF:[2,3], plusBuy:'Obtener Plus', plusLater:'Más tarde',
+  plusSoon:'Plus estará disponible en la app, muy pronto.', limitNote:'La versión gratuita guarda 1. Borra la que tienes o', limitMore:'mira Plus' } };
 const BAK_T = {
 ko:{ bakH:'기록 백업', bakHint:'휴대폰을 바꾸거나 브라우저 데이터를 지우면 기록이 사라질 수 있어요. 가끔 파일로 저장해 두세요.', bakSave:'파일로 저장', bakLoad:'파일에서 불러오기',
   bakSaved:'저장했어요. 파일 앱, 메일, 클라우드처럼 잃어버리지 않을 곳에 보관해 주세요.', bakDone:(n,a)=>`불러왔어요. 연습 기록 ${n}개${a ? `, 내 패턴·루틴 ${a}개` : ''}를 더했어요.`, bakSet:'목소리·음역 설정도 백업한 대로 맞췄어요.',
@@ -632,7 +651,7 @@ es:{ bakH:'Copia de seguridad', bakHint:'Si cambias de teléfono o borras los da
   bakSame:'No hay nada nuevo que añadir: estas sesiones ya están aquí.', bakBad:'Este no es un archivo de copia de Singready. Elige otro archivo.', bakFail:'No se pudo guardar. Si lo abriste dentro de otra app, ábrelo en Safari o Chrome e inténtalo de nuevo.' } };
 const PRIV_T = { ko:{ privacy:'개인정보 안내', feedback:'의견 보내기', fbSubj:'싱레디 의견', lkGuide:'사용법', lkWarm:'목풀기 가이드', lkFaq:'자주 묻는 질문' }, en:{ privacy:'Privacy', feedback:'Send feedback', fbSubj:'Singready feedback', lkGuide:'How to use', lkWarm:'Warm-up guide', lkFaq:'FAQ' }, ja:{ privacy:'プライバシー', feedback:'ご意見を送る', fbSubj:'Singreadyへのご意見', lkGuide:'使い方 (英語)', lkWarm:'ウォームアップガイド (英語)', lkFaq:'FAQ (英語)' }, zh:{ privacy:'隐私说明', feedback:'意见反馈', fbSubj:'Singready 意见反馈', lkGuide:'使用方法 (英文)', lkWarm:'热身指南 (英文)', lkFaq:'常见问题 (英文)' }, es:{ privacy:'Privacidad', feedback:'Enviar comentarios', fbSubj:'Comentarios sobre Singready', lkGuide:'Cómo usar (inglés)', lkWarm:'Guía de calentamiento (inglés)', lkFaq:'Preguntas frecuentes (inglés)' } };
 const CONTACT = 'alexlim0750@gmail.com';
-Object.keys(EXTRA).forEach(l => Object.assign(T[l], EXTRA[l], COMBO[l], SPEED_T[l], VOICE_T[l], SCORE_T[l], AWAY_T[l], LOG_T[l], PRIV_T[l], RES_T[l], BAK_T[l]));
+Object.keys(EXTRA).forEach(l => Object.assign(T[l], EXTRA[l], COMBO[l], SPEED_T[l], VOICE_T[l], SCORE_T[l], AWAY_T[l], LOG_T[l], PRIV_T[l], RES_T[l], BAK_T[l], PLUS_T[l]));
 /* note naming per language */
 const SCI = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const LAMP = {
@@ -1268,6 +1287,43 @@ $('bakFile').onchange = e => {
   if (f.size > 2e6) { bakMsg('bakBad', true); return; }
   const rd = new FileReader(); rd.onload = () => loadBackup(String(rd.result || '')); rd.onerror = () => bakMsg('bakBad', true); rd.readAsText(f);
 };
+/* ---------- free vs plus: free saves 1 routine + 1 pattern of your own; plus = one-time purchase (no ads, unlimited, more later).
+   LIMITS is OFF on the live web (nothing to buy there yet): on only on the test address or with ?limits=1. The app build will turn it on with store billing. */
+const LIMITS = /\/test\//.test(location.pathname) || /[?&]limits=1/.test(location.search);
+const PLUS_KEY = STORE + '-plus';
+let PLUS = false; try { PLUS = localStorage.getItem(PLUS_KEY) === '1'; } catch(e) {}
+const FREE_MAX = 1;
+const myCount = kind => kind === 'r' ? S.myRoutines.filter(r => r.id !== 'mr-draft').length : S.custom.filter(c => c.id !== 'my-draft').length;
+const atLimit = kind => LIMITS && !PLUS && myCount(kind) >= FREE_MAX; // what is already saved stays; only a new save is stopped
+let plusBack = null;
+function openPlus(kind){
+  const T_ = t(), box = $('plusBox');
+  box.innerHTML = `<h2 id="plusTitle">${T_.plusTitle}</h2>`
+    + `<p class="why">${kind === 'r' ? T_.plusWhyR : kind === 'p' ? T_.plusWhyP : ''} ${T_.plusWhy}</p>`
+    + `<ul>${T_.plusF.map((f, i) => `<li><span>${f}${T_.plusSoonF.includes(i) ? `<small>(${T_.plusSoonTag})</small>` : ''}</span></li>`).join('')}</ul>`
+    + `<div class="price">${T_.plusPrice}<small>${T_.plusOnce}</small></div>`
+    + `<p class="msg" id="plusMsg" role="status"></p>`
+    + `<div class="acts"><button type="button" class="btn" id="plusLater">${T_.plusLater}</button><button type="button" class="btn primary" id="plusBuy">${T_.plusBuy}</button></div>`;
+  plusBack = document.activeElement;
+  $('plusSheet').hidden = false; box.focus();
+  $('plusLater').onclick = closePlus;
+  $('plusBuy').onclick = () => {
+    if (DIAG) { setPlus(true); closePlus(); return; } // test address: pretend the purchase went through
+    $('plusMsg').textContent = T_.plusSoon; // store billing comes with the app
+  };
+}
+function closePlus(){ $('plusSheet').hidden = true; if (plusBack && plusBack.focus) plusBack.focus(); plusBack = null; }
+function setPlus(on){ PLUS = on; try { on ? localStorage.setItem(PLUS_KEY, '1') : localStorage.removeItem(PLUS_KEY); } catch(e) {} renderControls(); renderPlusTest(); }
+function renderPlusTest(){
+  if (!DIAG) return;
+  $('plusTest').hidden = false;
+  $('plusTestBtn').textContent = `[테스트] 무료 제한 ${LIMITS ? '켜짐' : '꺼짐'} · 플러스 ${PLUS ? '있음 → 없애기' : '없음 → 켜기'}`;
+}
+$('plusTestBtn').onclick = () => setPlus(!PLUS);
+$('plusSheet').addEventListener('click', e => { if (e.target.id === 'plusSheet') closePlus(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('plusSheet').hidden) closePlus(); });
+const limitNote = kind => atLimit(kind) ? `<p class="limitnote">${t().limitNote} <button type="button" data-plus="${kind}">${t().limitMore}</button></p>` : '';
+document.addEventListener('click', e => { const b = e.target.closest('[data-plus]'); if (b) openPlus(b.dataset.plus); });
 function micMessage(key, err){ const el = $('micMsg'); el.dataset.key = key; el.textContent = t()[key]; el.classList.toggle('err', !!err); }
 function listenTo(stream){
   analyser = ctx.createAnalyser(); analyser.fftSize = 2048; micBuf = new Float32Array(analyser.fftSize);
@@ -1533,14 +1589,14 @@ function renderBuild(){
       : `<div class="slot empty"><b>${i + 1}</b><span>${t().slotEmpty}</span></div>`).join('')}</div>
     <div class="exlist">${pickable.map(e => `<button data-add="${e.id}" ${combo.length >= 3 ? 'disabled' : ''}>${esc(exName(e))}</button>`).join('')}</div>
     <div class="brow"><button class="btn" id="cTry" ${combo.length >= 2 ? '' : 'disabled'}>${t().tryIt}</button></div>
-    <div class="brow"><input id="cName" maxlength="20" placeholder="${esc(t().comboNamePh)}"><button class="btn primary" id="cSave" ${combo.length >= 2 ? '' : 'disabled'}>${t().save}</button></div>
+    <div class="brow"><input id="cName" maxlength="20" placeholder="${esc(t().comboNamePh)}"><button class="btn primary" id="cSave" ${combo.length >= 2 ? '' : 'disabled'}>${t().save}</button></div>${limitNote('r')}
   </div>
   <div class="builder">
     <div class="bhead">${t().patTitle}</div>
     <div class="seq">${draft.length ? seqStaff(draft) : `<em>${t().seqHint}</em>`}</div>
     ${pianoKeys()}
     <div class="brow"><button class="btn" id="bUndo" ${draft.length ? '' : 'disabled'}>${t().undo}</button><button class="btn" id="bClear" ${draft.length ? '' : 'disabled'}>${t().clear}</button><button class="btn" id="bTry" ${draft.length >= 2 ? '' : 'disabled'}>${t().tryIt}</button></div>
-    <div class="brow"><input id="bName" maxlength="20" placeholder="${esc(t().namePh)}"><button class="btn primary" id="bSave" ${draft.length >= 2 ? '' : 'disabled'}>${t().save}</button></div>
+    <div class="brow"><input id="bName" maxlength="20" placeholder="${esc(t().namePh)}"><button class="btn primary" id="bSave" ${draft.length >= 2 ? '' : 'disabled'}>${t().save}</button></div>${limitNote('p')}
   </div>`;
   $('bName').value = keepName; $('cName').value = keepC;
 }
@@ -1639,7 +1695,7 @@ $('panelBuild').addEventListener('click', e => {
   else if (b.id === 'cTry') { if (combo.length < 2) return;
     S.myRoutines = S.myRoutines.filter(r => r.id !== 'mr-draft').concat({ id:'mr-draft', name:'', items:combo.slice() });
     change(() => { S.mode = 'routine'; S.routine = 'mr-draft'; }); begin(0); return; }
-  else if (b.id === 'cSave') { if (combo.length < 2) return;
+  else if (b.id === 'cSave') { if (combo.length < 2) return; if (atLimit('r')) { openPlus('r'); return; }
     const name = ($('cName').value || '').trim() || t().myRoutineN(S.myRoutines.filter(r => r.id !== 'mr-draft').length + 1);
     const item = { id:'mr-' + Date.now(), name, items:combo.slice() };
     combo = []; $('cName').value = ''; tab = 'routine';
@@ -1654,7 +1710,7 @@ $('panelBuild').addEventListener('click', e => {
     const tmp = { id:'my-draft', name:'', pat:draft.slice(), cat:'mine' };
     S.custom = S.custom.filter(c => c.id !== 'my-draft').concat(tmp);
     change(() => { S.mode = 'single'; S.ex = 'my-draft'; }); begin(0); return; }
-  else if (b.id === 'bSave') { if (draft.length < 2) return;
+  else if (b.id === 'bSave') { if (draft.length < 2) return; if (atLimit('p')) { openPlus('p'); return; }
     const name = ($('bName').value || '').trim() || t().myN(S.custom.filter(c => c.id !== 'my-draft').length + 1);
     const item = { id:'my-' + Date.now(), name, pat:draft.slice(), cat:'mine' };
     draft = []; $('bName').value = ''; tab = 'single';
@@ -1786,7 +1842,7 @@ function rkEnd(e){
 
 if (!exById(S.ex)) S.ex = 'arp';
 if (!allRoutines().some(r => r.id === S.routine)) S.routine = 'light';
-P = buildPlan(); renderStatic(); renderControls(); renderMic(); renderLog(); paint();
+P = buildPlan(); renderStatic(); renderControls(); renderMic(); renderLog(); renderPlusTest(); paint();
 </script>
 
 </body></html>
