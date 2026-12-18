@@ -245,6 +245,7 @@ details.manual .range .step{background:var(--bg)}
 .summary{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 /* my progress: two stat cards, a small bar chart, a tip on a yellow index card, recent sessions */
 .logbody{display:grid;gap:10px}
+.bak{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:grid;gap:6px}.bak-h{font-size:13px;font-weight:600}.bak-hint{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}.bak-row{display:flex;gap:8px;flex-wrap:wrap}.bak-row .btn{flex:1 1 140px;min-height:42px}.bak-msg{margin:0;font-size:12.5px;line-height:1.45;color:var(--good)}.bak-msg:empty{display:none}.bak-msg.err{color:var(--warn)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .stat{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;display:grid;gap:4px;align-content:start}
 .stat .lbl{font-size:12px;color:var(--muted)}
@@ -329,6 +330,13 @@ details.manual .range .step{background:var(--bg)}
   <section id="logBox">
     <h2 data-t="hLog"></h2>
     <div id="logBody" class="logbody"></div>
+    <div class="bak">
+      <div class="bak-h" data-t="bakH"></div>
+      <p class="bak-hint" data-t="bakHint"></p>
+      <div class="bak-row"><button type="button" class="btn" id="bakSave" data-t="bakSave"></button><button type="button" class="btn" id="bakLoad" data-t="bakLoad"></button></div>
+      <input type="file" id="bakFile" accept=".json,application/json,text/plain" hidden>
+      <p class="bak-msg" id="bakMsg" role="status" aria-live="polite"></p>
+    </div>
   </section>
 
   <section>
@@ -600,9 +608,25 @@ en:{ resTitle:'Practice done', resAcc:'Pitch accuracy', resUp:d=>`+${d}% vs last
 ja:{ resTitle:'今日の練習完了', resAcc:'音程の正確度', resUp:d=>`前回より +${d}%`, resDown:d=>`前回より −${d}%`, resSame:'前回と同じです', resFirst:'この練習の初めての記録です', resStreak:'連続練習', resTime:'練習時間', resKeys:'歌ったキー', resKeysAll:'練習したキー', resN:n=>`${n}<small>個</small>`, resBest:'いちばん正確だったキー', resWorst:'もっと練習したいキー', resNoMic:'音程フィードバック(マイク)をオンにして歌うと、正確度も見られます。', resLog:'マイ記録を見る' },
 zh:{ resTitle:'今天练习完成', resAcc:'音准准确度', resUp:d=>`比上次 +${d}%`, resDown:d=>`比上次 −${d}%`, resSame:'和上次一样', resFirst:'这是这个练习的第一次记录', resStreak:'连续练习', resTime:'练习时长', resKeys:'唱过的调', resKeysAll:'练习的调', resN:n=>`${n}<small>个</small>`, resBest:'最准的调', resWorst:'需要多练的调', resNoMic:'开启音准反馈(麦克风)来唱,就能看到准确度。', resLog:'查看我的记录' },
 es:{ resTitle:'Práctica terminada', resAcc:'Afinación', resUp:d=>`+${d}% que la última vez`, resDown:d=>`−${d}% que la última vez`, resSame:'Igual que la última vez', resFirst:'Primera puntuación de este ejercicio', resStreak:'Racha', resTime:'Tiempo', resKeys:'Tonos cantados', resKeysAll:'Tonos', resN:n=>`${n}`, resBest:'Tono más afinado', resWorst:'Practica más', resNoMic:'Activa la corrección de afinación (micrófono) para ver también tu afinación.', resLog:'Ver mi progreso' } };
+const BAK_T = {
+ko:{ bakH:'기록 백업', bakHint:'휴대폰을 바꾸거나 브라우저 데이터를 지우면 기록이 사라질 수 있어요. 가끔 파일로 저장해 두세요.', bakSave:'파일로 저장', bakLoad:'파일에서 불러오기',
+  bakSaved:'저장했어요. 파일 앱, 메일, 클라우드처럼 잃어버리지 않을 곳에 보관해 주세요.', bakDone:(n,a)=>`불러왔어요. 연습 기록 ${n}개${a ? `, 내 패턴·루틴 ${a}개` : ''}를 더했어요.`, bakSet:'목소리·음역 설정도 백업한 대로 맞췄어요.',
+  bakSame:'이미 같은 기록이 있어서 더할 것이 없었어요.', bakBad:'싱레디 백업 파일이 아니에요. 다른 파일을 골라 주세요.', bakFail:'저장하지 못했어요. 카카오톡 같은 앱 안에서 열었다면 Safari나 Chrome에서 다시 열어 주세요.' },
+en:{ bakH:'Back up my progress', bakHint:'Your progress can be lost if you change phones or clear browser data. Save it to a file now and then.', bakSave:'Save to a file', bakLoad:'Load from a file',
+  bakSaved:'Saved. Keep the file somewhere safe, like Files, email or cloud storage.', bakDone:(n,a)=>`Loaded. Added ${n} sessions${a ? ` and ${a} of your patterns and routines` : ''}.`, bakSet:'Your voice and range settings were restored too.',
+  bakSame:'Nothing new to add: these sessions are already here.', bakBad:'This is not a Singready backup file. Please pick another file.', bakFail:'Could not save. If you opened this inside another app, open it in Safari or Chrome and try again.' },
+ja:{ bakH:'記録のバックアップ', bakHint:'スマホを替えたりブラウザのデータを消したりすると、記録が消えることがあります。ときどきファイルに保存しておきましょう。', bakSave:'ファイルに保存', bakLoad:'ファイルから読み込む',
+  bakSaved:'保存しました。ファイルアプリ、メール、クラウドなど、なくさない場所に保管してください。', bakDone:(n,a)=>`読み込みました。練習記録 ${n}件${a ? `、マイパターン・ルーティン ${a}件` : ''}を追加しました。`, bakSet:'声・音域の設定もバックアップどおりに戻しました。',
+  bakSame:'同じ記録がすでにあるため、追加するものはありませんでした。', bakBad:'Singreadyのバックアップファイルではありません。別のファイルを選んでください。', bakFail:'保存できませんでした。他のアプリの中で開いている場合は、SafariかChromeで開き直してください。' },
+zh:{ bakH:'备份记录', bakHint:'换手机或清除浏览器数据后,记录可能会丢失。请时不时保存成文件。', bakSave:'保存为文件', bakLoad:'从文件导入',
+  bakSaved:'已保存。请把文件放在不会丢失的地方,比如文件 App、邮箱或云盘。', bakDone:(n,a)=>`已导入,新增 ${n} 条练习记录${a ? `和 ${a} 个我的音型/组合` : ''}。`, bakSet:'声部和音域设置也已按备份恢复。',
+  bakSame:'这些记录已经存在,没有需要新增的内容。', bakBad:'这不是 Singready 的备份文件,请选择其他文件。', bakFail:'无法保存。如果是在其他 App 内打开的,请用 Safari 或 Chrome 打开后再试。' },
+es:{ bakH:'Copia de seguridad', bakHint:'Si cambias de teléfono o borras los datos del navegador, puedes perder tu progreso. Guárdalo en un archivo de vez en cuando.', bakSave:'Guardar en un archivo', bakLoad:'Cargar desde un archivo',
+  bakSaved:'Guardado. Conserva el archivo en un lugar seguro, como Archivos, el correo o la nube.', bakDone:(n,a)=>`Cargado. Se añadieron ${n} sesiones${a ? ` y ${a} de tus patrones y rutinas` : ''}.`, bakSet:'También se restauraron tu voz y tu tesitura.',
+  bakSame:'No hay nada nuevo que añadir: estas sesiones ya están aquí.', bakBad:'Este no es un archivo de copia de Singready. Elige otro archivo.', bakFail:'No se pudo guardar. Si lo abriste dentro de otra app, ábrelo en Safari o Chrome e inténtalo de nuevo.' } };
 const PRIV_T = { ko:{ privacy:'개인정보 안내', feedback:'의견 보내기', fbSubj:'싱레디 의견', lkGuide:'사용법', lkWarm:'목풀기 가이드', lkFaq:'자주 묻는 질문' }, en:{ privacy:'Privacy', feedback:'Send feedback', fbSubj:'Singready feedback', lkGuide:'How to use', lkWarm:'Warm-up guide', lkFaq:'FAQ' }, ja:{ privacy:'プライバシー', feedback:'ご意見を送る', fbSubj:'Singreadyへのご意見', lkGuide:'使い方 (英語)', lkWarm:'ウォームアップガイド (英語)', lkFaq:'FAQ (英語)' }, zh:{ privacy:'隐私说明', feedback:'意见反馈', fbSubj:'Singready 意见反馈', lkGuide:'使用方法 (英文)', lkWarm:'热身指南 (英文)', lkFaq:'常见问题 (英文)' }, es:{ privacy:'Privacidad', feedback:'Enviar comentarios', fbSubj:'Comentarios sobre Singready', lkGuide:'Cómo usar (inglés)', lkWarm:'Guía de calentamiento (inglés)', lkFaq:'Preguntas frecuentes (inglés)' } };
 const CONTACT = 'alexlim0750@gmail.com';
-Object.keys(EXTRA).forEach(l => Object.assign(T[l], EXTRA[l], COMBO[l], SPEED_T[l], VOICE_T[l], SCORE_T[l], AWAY_T[l], LOG_T[l], PRIV_T[l], RES_T[l]));
+Object.keys(EXTRA).forEach(l => Object.assign(T[l], EXTRA[l], COMBO[l], SPEED_T[l], VOICE_T[l], SCORE_T[l], AWAY_T[l], LOG_T[l], PRIV_T[l], RES_T[l], BAK_T[l]));
 /* note naming per language */
 const SCI = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const LAMP = {
@@ -1149,6 +1173,81 @@ function renderLog(){
     + `<div class="recent"><div class="recent-head">${T_.recent}</div>${st.recent.map(e =>
         `<div class="rec"><span style="min-width:0"><span class="nm">${esc(logName(e))}</span><span class="when">${when(e)} · ${T_.mins(Math.max(1, Math.round(e.sec / 60)))}</span></span>${e.acc === null ? '' : `<span class="acc">${e.acc}%</span>`}</div>`).join('')}</div>`;
 }
+/* ---------- backup: my progress + my patterns/routines to a file and back (still phone-only, no account) ---------- */
+const BAK_SET = ['voice','low','top','speed','dir','noMelody'];
+function bakMsg(key, err, extra){ const el = $('bakMsg'); const s = t()[key]; el.textContent = (typeof s === 'string' ? s : key) + (extra ? ' ' + extra : ''); el.classList.toggle('err', !!err); }
+function backupData(){
+  const set = {}; BAK_SET.forEach(k => set[k] = S[k]);
+  return { app:'singready', v:1, at:new Date().toISOString(), log:LOG,
+    custom:S.custom.filter(c => c.id !== 'my-draft'), myRoutines:S.myRoutines.filter(r => r.id !== 'mr-draft'), settings:set };
+}
+async function saveBackup(){
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const name = `singready-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+  const text = JSON.stringify(backupData());
+  try {
+    const file = new File([text], name, { type:'application/json' });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files:[file] })) {
+      try { await navigator.share({ files:[file] }); bakMsg('bakSaved'); }
+      catch(e) { if (e.name !== 'AbortError') throw e; }
+      return;
+    }
+    const url = URL.createObjectURL(file), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    bakMsg('bakSaved');
+  } catch(e) { bakMsg('bakFail', true); }
+}
+/* checks every field, so a broken or foreign file can never break the app */
+const bakStr = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
+const bakNum = x => typeof x === 'number' && isFinite(x);
+function cleanEntry(e){
+  if (!e || !bakNum(e.ts) || !bakNum(e.sec) || (e.m !== 'r' && e.m !== 's') || typeof e.id !== 'string') return null;
+  const acc = bakNum(e.acc) ? Math.max(0, Math.min(100, Math.round(e.acc))) : null;
+  const w = bakNum(e.w) ? Math.round(e.w) : null;
+  return { ts:e.ts, sec:Math.max(0, Math.round(e.sec)), acc, w, m:e.m, id:bakStr(e.id, 60), nm:bakStr(e.nm, 80) };
+}
+function cleanCustom(c){
+  if (!c || typeof c.id !== 'string' || !/^my-\d+$/.test(c.id) || !Array.isArray(c.pat) || c.pat.length < 2 || c.pat.length > 32) return null;
+  const pat = c.pat.map(Math.round); if (pat.some(n => !bakNum(n) || n < 0 || n > 24)) return null;
+  return { id:c.id, name:bakStr(c.name, 40), pat, cat:'mine' };
+}
+function cleanRoutine(r, known){
+  if (!r || typeof r.id !== 'string' || !/^mr-\d+$/.test(r.id) || !Array.isArray(r.items)) return null;
+  const items = r.items.filter(i => typeof i === 'string' && known.has(i)).slice(0, 30);
+  return items.length ? { id:r.id, name:bakStr(r.name, 40), items } : null;
+}
+function loadBackup(text){
+  let b; try { b = JSON.parse(text); } catch(e) { b = null; }
+  if (!b || b.app !== 'singready' || !Array.isArray(b.log)) { bakMsg('bakBad', true); return; }
+  const fresh = !LOG.length && !S.custom.some(c => c.id !== 'my-draft') && !S.myRoutines.some(r => r.id !== 'mr-draft');
+  const keyOf = e => e.ts + '|' + e.id, have = new Set(LOG.map(keyOf));
+  const add = b.log.map(cleanEntry).filter(e => e && !have.has(keyOf(e)) && (have.add(keyOf(e)), true));
+  const ids = new Set(S.custom.map(c => c.id)), rids = new Set(S.myRoutines.map(r => r.id));
+  const cs = (Array.isArray(b.custom) ? b.custom : []).map(cleanCustom).filter(c => c && !ids.has(c.id) && (ids.add(c.id), true));
+  const known = new Set(EXERCISES.map(e => e.id).concat([...ids]));
+  const rs = (Array.isArray(b.myRoutines) ? b.myRoutines : []).map(r => cleanRoutine(r, known)).filter(r => r && !rids.has(r.id) && (rids.add(r.id), true));
+  let setDone = false;
+  const st = b.settings && typeof b.settings === 'object' ? b.settings : null;
+  if (fresh && st && VOICES.some(v => v.id === st.voice) && bakNum(st.low) && bakNum(st.top) && st.low >= 24 && st.top <= 96 && st.top - st.low >= 5) {
+    S.voice = st.voice; S.low = Math.round(st.low); S.top = Math.round(st.top);
+    if (bakNum(st.speed)) S.speed = clampSpeed(st.speed);
+    if (['up','both'].includes(st.dir)) S.dir = st.dir;
+    S.noMelody = !!st.noMelody; setDone = true;
+  }
+  if (!add.length && !cs.length && !rs.length && !setDone) { bakMsg('bakSame'); return; }
+  if (add.length) { LOG = LOG.concat(add).sort((x, y) => x.ts - y.ts); if (LOG.length > 400) LOG = LOG.slice(-400); saveLog(); }
+  change(() => { S.custom = S.custom.concat(cs); S.myRoutines = S.myRoutines.concat(rs); });
+  renderLog();
+  bakMsg(add.length || cs.length || rs.length ? t().bakDone(add.length, cs.length + rs.length) : 'bakSet', false, add.length || cs.length || rs.length ? (setDone ? t().bakSet : '') : '');
+}
+$('bakSave').onclick = saveBackup;
+$('bakLoad').onclick = () => { $('bakFile').value = ''; $('bakFile').click(); };
+$('bakFile').onchange = e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  if (f.size > 2e6) { bakMsg('bakBad', true); return; }
+  const rd = new FileReader(); rd.onload = () => loadBackup(String(rd.result || '')); rd.onerror = () => bakMsg('bakBad', true); rd.readAsText(f);
+};
 function micMessage(key, err){ const el = $('micMsg'); el.dataset.key = key; el.textContent = t()[key]; el.classList.toggle('err', !!err); }
 function listenTo(stream){
   analyser = ctx.createAnalyser(); analyser.fftSize = 2048; micBuf = new Float32Array(analyser.fftSize);
