@@ -247,7 +247,7 @@ details.manual .range .step{background:var(--bg)}
 /* my progress: two stat cards, a small bar chart, a tip on a yellow index card, recent sessions */
 .logbody{display:grid;gap:10px}
 .sheet-bg{position:fixed;inset:0;z-index:20;background:rgba(20,26,40,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}.sheet-bg[hidden]{display:none}.sheet{background:var(--surface);color:var(--ink);width:100%;max-width:440px;max-height:calc(100% - 16px);overflow:auto;border-top:3px solid var(--accent);border-radius:6px 6px 16px 16px;padding:20px;display:grid;gap:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);outline:none}.sheet h2{font:600 22px/1.2 var(--display);margin:0;text-transform:none;letter-spacing:0;color:var(--ink)}.sheet .why{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted)}.sheet .price{font:600 17px var(--body)}.sheet .price small{display:block;font:400 12.5px var(--body);color:var(--muted);margin-top:2px}.sheet ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px}.sheet li{display:flex;gap:9px;align-items:baseline}.sheet li::before{content:"\2713";color:var(--accent);font-weight:700}.sheet li small{color:var(--muted);font-size:12px;margin-left:4px}.sheet .acts{display:flex;gap:8px}.sheet .acts .btn{flex:1;min-height:46px;font-size:14px}.sheet .msg{margin:0;font-size:13px;color:var(--warn)}.sheet .msg:empty{display:none}.limitnote{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--warn)}.limitnote button{font:inherit;color:var(--accent);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
-.bak{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:grid;gap:6px}.bak-h{font-size:13px;font-weight:600}.bak-hint{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}.bak-row{display:flex;gap:8px;flex-wrap:wrap}.bak-row .btn{flex:1 1 140px;min-height:42px}.bak-last{margin:0;font-size:12.5px;color:var(--ink)}.bak-last.warn{color:var(--warn)}.res-bak{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:10px}.res-bak p{margin:0;font-size:13px;line-height:1.45}.res-bak div{display:flex;gap:8px}.res-bak .btn{flex:1;min-height:42px}.bak-msg{margin:0;font-size:12.5px;line-height:1.45;color:var(--good)}.bak-msg:empty{display:none}.bak-msg.err{color:var(--warn)}
+.bak{margin-top:12px;padding-top:6px;border-top:1px dashed var(--line)}.bak-h{cursor:pointer;font-size:12.5px;color:var(--muted);min-height:32px;padding-top:6px}.bak[open] .bak-h{color:var(--ink);font-weight:600}.bak-in{display:grid;gap:6px;margin-top:4px}.bak-hint{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}.bak-row{display:flex;gap:8px;flex-wrap:wrap}.bak-row .btn{flex:1 1 140px;min-height:42px}.bak-last{margin:0;font-size:12.5px;color:var(--ink)}.bak-last.warn{color:var(--warn)}.res-bak{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:10px}.res-bak p{margin:0;font-size:13px;line-height:1.45}.res-bak div{display:flex;gap:8px}.res-bak .btn{flex:1;min-height:42px}.bak-msg{margin:0;font-size:12.5px;line-height:1.45;color:var(--good)}.bak-msg:empty{display:none}.bak-msg.err{color:var(--warn)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .stat{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;display:grid;gap:4px;align-content:start}
 .stat .lbl{font-size:12px;color:var(--muted)}
@@ -333,14 +333,16 @@ details.manual .range .step{background:var(--bg)}
   <section id="logBox">
     <h2 data-t="hLog"></h2>
     <div id="logBody" class="logbody"></div>
-    <div class="bak">
-      <div class="bak-h" data-t="bakH"></div>
+    <details class="bak" id="bakBox">
+      <summary class="bak-h" data-t="bakH"></summary>
+      <div class="bak-in">
       <p class="bak-hint" data-t="bakHint"></p>
       <p class="bak-last" id="bakLast"></p>
       <div class="bak-row"><button type="button" class="btn" id="bakSave" data-t="bakSave"></button><button type="button" class="btn" id="bakLoad" data-t="bakLoad"></button></div>
       <input type="file" id="bakFile" accept=".json,application/json,text/plain" hidden>
       <p class="bak-msg" id="bakMsg" role="status" aria-live="polite"></p>
-    </div>
+      </div>
+    </details>
   </section>
 
   <section>
@@ -397,7 +399,7 @@ details.manual .range .step{background:var(--bg)}
   </section>
 
   <p class="note" data-t="note"></p>
-  <p class="legal"><a id="gdLink" href="/guide/" data-t="lkGuide"></a><span aria-hidden="true" style="margin:0 8px">·</span><a id="wuLink" href="/warmup/" data-t="lkWarm"></a><span aria-hidden="true" style="margin:0 8px">·</span><a id="faqLink" href="/faq/" data-t="lkFaq"></a><br><a id="fbLink" href="mailto:alexlim0750@gmail.com" data-t="feedback"></a><span aria-hidden="true" style="margin:0 8px">·</span><a id="privLink" href="../privacy/" data-t="privacy"></a></p>
+  <p class="legal"><a id="gdLink" href="/guide/" data-t="lkGuide"></a><span aria-hidden="true" style="margin:0 8px">·</span><a id="wuLink" href="/warmup/" data-t="lkWarm"></a><span aria-hidden="true" style="margin:0 8px">·</span><a id="faqLink" href="/faq/" data-t="lkFaq"></a><span aria-hidden="true" style="margin:0 8px">·</span><a id="abLink" href="/test/about/" data-t="lkAbout"></a><br><a id="fbLink" href="mailto:alexlim0750@gmail.com" data-t="feedback"></a><span aria-hidden="true" style="margin:0 8px">·</span><a id="privLink" href="../privacy/" data-t="privacy"></a></p>
 </div>
 
 <div class="playbar"><div class="in"><button class="reset" id="resetBtn" data-t="reset"></button><button class="play" id="playBtn"></button></div></div>
@@ -630,27 +632,27 @@ es:{ plusTitle:'Singready Plus', plusPrice:'$1.99', plusOnce:'Pagas una vez y es
   plusRt:'Todas las rutinas recomendadas', plusTag:'Plus', plusWhyRt:n=>`Esta rutina es parte de Plus. «${n}» es gratis.`, plusF:['Sin anuncios','Rutinas y patrones propios ilimitados'], plusSoonTag:'próximamente', plusSoonF:[], plusBuy:'Obtener Plus', plusLater:'Más tarde',
   plusSoon:'Plus estará disponible en la app, muy pronto.', limitNote:'La versión gratuita guarda 1. Borra la que tienes o', limitMore:'mira Plus' } };
 const BAK_T = {
-ko:{ bakH:'기록 백업', bakHint:'휴대폰을 바꾸거나 브라우저 데이터를 지우면 기록이 사라질 수 있어요. 가끔 파일로 저장해 두세요.', bakSave:'파일로 저장', bakLoad:'파일에서 불러오기',
+ko:{ bakH:'기록 옮기기 (폰 바꿀 때)', bakHint:'새 폰이나 앱으로 옮길 때, 여기서 파일로 저장하고 새 폰에서 불러오면 기록이 그대로 넘어가요. 브라우저 데이터를 지우면 기록이 사라질 수 있으니 가끔 저장해 두면 좋아요.', bakSave:'파일로 저장', bakLoad:'파일에서 불러오기',
   bakSaved:'저장했어요. 파일 앱, 메일, 클라우드처럼 잃어버리지 않을 곳에 보관해 주세요.', bakDone:(n,a)=>`불러왔어요. 연습 기록 ${n}개${a ? `, 내 패턴·루틴 ${a}개` : ''}를 더했어요.`, bakSet:'목소리·음역 설정도 백업한 대로 맞췄어요.',
   bakLast:d=>`마지막 백업: ${d}`, bakNever:'아직 백업한 적이 없어요.', bakNudge:n=>`아직 백업하지 않은 연습 기록이 ${n}개 있어요. 휴대폰을 바꾸거나 데이터가 지워져도 남도록 파일로 저장해 둘까요?`, bakNow:'지금 저장', bakLater:'나중에',
   bakSame:'이미 같은 기록이 있어서 더할 것이 없었어요.', bakBad:'싱레디 백업 파일이 아니에요. 다른 파일을 골라 주세요.', bakFail:'저장하지 못했어요. 카카오톡 같은 앱 안에서 열었다면 Safari나 Chrome에서 다시 열어 주세요.' },
-en:{ bakH:'Back up my progress', bakHint:'Your progress can be lost if you change phones or clear browser data. Save it to a file now and then.', bakSave:'Save to a file', bakLoad:'Load from a file',
+en:{ bakH:'Move my progress (new phone)', bakHint:'Moving to a new phone or the app? Save a file here and load it there, and your progress comes along. Clearing browser data can erase it, so saving now and then is a good idea.', bakSave:'Save to a file', bakLoad:'Load from a file',
   bakSaved:'Saved. Keep the file somewhere safe, like Files, email or cloud storage.', bakDone:(n,a)=>`Loaded. Added ${n} sessions${a ? ` and ${a} of your patterns and routines` : ''}.`, bakSet:'Your voice and range settings were restored too.',
   bakLast:d=>`Last backup: ${d}`, bakNever:'No backup yet.', bakNudge:n=>`${n} sessions are not backed up yet. Save them to a file so they stay even if you change phones or data gets cleared?`, bakNow:'Save now', bakLater:'Later',
   bakSame:'Nothing new to add: these sessions are already here.', bakBad:'This is not a Singready backup file. Please pick another file.', bakFail:'Could not save. If you opened this inside another app, open it in Safari or Chrome and try again.' },
-ja:{ bakH:'記録のバックアップ', bakHint:'スマホを替えたりブラウザのデータを消したりすると、記録が消えることがあります。ときどきファイルに保存しておきましょう。', bakSave:'ファイルに保存', bakLoad:'ファイルから読み込む',
+ja:{ bakH:'記録を移す (機種変更のとき)', bakHint:'新しいスマホやアプリに移るときは、ここでファイルに保存して新しい端末で読み込めば記録がそのまま移ります。ブラウザのデータを消すと記録が消えることがあるので、ときどき保存しておくと安心です。', bakSave:'ファイルに保存', bakLoad:'ファイルから読み込む',
   bakSaved:'保存しました。ファイルアプリ、メール、クラウドなど、なくさない場所に保管してください。', bakDone:(n,a)=>`読み込みました。練習記録 ${n}件${a ? `、マイパターン・ルーティン ${a}件` : ''}を追加しました。`, bakSet:'声・音域の設定もバックアップどおりに戻しました。',
   bakLast:d=>`最後のバックアップ: ${d}`, bakNever:'まだバックアップしていません。', bakNudge:n=>`まだバックアップしていない練習記録が${n}件あります。スマホを替えたりデータが消えたりしても残るよう、ファイルに保存しておきますか?`, bakNow:'今すぐ保存', bakLater:'あとで',
   bakSame:'同じ記録がすでにあるため、追加するものはありませんでした。', bakBad:'Singreadyのバックアップファイルではありません。別のファイルを選んでください。', bakFail:'保存できませんでした。他のアプリの中で開いている場合は、SafariかChromeで開き直してください。' },
-zh:{ bakH:'备份记录', bakHint:'换手机或清除浏览器数据后,记录可能会丢失。请时不时保存成文件。', bakSave:'保存为文件', bakLoad:'从文件导入',
+zh:{ bakH:'迁移记录(换手机时)', bakHint:'换新手机或改用 App 时,在这里保存成文件,再在新设备上导入,记录就会原样迁移。清除浏览器数据可能会丢失记录,建议时不时保存一下。', bakSave:'保存为文件', bakLoad:'从文件导入',
   bakSaved:'已保存。请把文件放在不会丢失的地方,比如文件 App、邮箱或云盘。', bakDone:(n,a)=>`已导入,新增 ${n} 条练习记录${a ? `和 ${a} 个我的音型/组合` : ''}。`, bakSet:'声部和音域设置也已按备份恢复。',
   bakLast:d=>`上次备份: ${d}`, bakNever:'还没有备份过。', bakNudge:n=>`有 ${n} 条练习记录还没备份。要保存成文件,以免换手机或数据被清除后丢失吗?`, bakNow:'现在保存', bakLater:'以后再说',
   bakSame:'这些记录已经存在,没有需要新增的内容。', bakBad:'这不是 Singready 的备份文件,请选择其他文件。', bakFail:'无法保存。如果是在其他 App 内打开的,请用 Safari 或 Chrome 打开后再试。' },
-es:{ bakH:'Copia de seguridad', bakHint:'Si cambias de teléfono o borras los datos del navegador, puedes perder tu progreso. Guárdalo en un archivo de vez en cuando.', bakSave:'Guardar en un archivo', bakLoad:'Cargar desde un archivo',
+es:{ bakH:'Pasar mi progreso (teléfono nuevo)', bakHint:'¿Cambias de teléfono o pasas a la app? Guarda un archivo aquí y cárgalo allí: tu progreso se viene contigo. Borrar los datos del navegador puede eliminarlo, así que conviene guardarlo de vez en cuando.', bakSave:'Guardar en un archivo', bakLoad:'Cargar desde un archivo',
   bakSaved:'Guardado. Conserva el archivo en un lugar seguro, como Archivos, el correo o la nube.', bakDone:(n,a)=>`Cargado. Se añadieron ${n} sesiones${a ? ` y ${a} de tus patrones y rutinas` : ''}.`, bakSet:'También se restauraron tu voz y tu tesitura.',
   bakLast:d=>`Última copia: ${d}`, bakNever:'Aún no has hecho ninguna copia.', bakNudge:n=>`Tienes ${n} sesiones sin copia de seguridad. ¿Las guardas en un archivo para no perderlas si cambias de teléfono o se borran los datos?`, bakNow:'Guardar ahora', bakLater:'Más tarde',
   bakSame:'No hay nada nuevo que añadir: estas sesiones ya están aquí.', bakBad:'Este no es un archivo de copia de Singready. Elige otro archivo.', bakFail:'No se pudo guardar. Si lo abriste dentro de otra app, ábrelo en Safari o Chrome e inténtalo de nuevo.' } };
-const PRIV_T = { ko:{ privacy:'개인정보 안내', feedback:'의견 보내기', fbSubj:'싱레디 의견', lkGuide:'사용법', lkWarm:'목풀기 가이드', lkFaq:'자주 묻는 질문' }, en:{ privacy:'Privacy', feedback:'Send feedback', fbSubj:'Singready feedback', lkGuide:'How to use', lkWarm:'Warm-up guide', lkFaq:'FAQ' }, ja:{ privacy:'プライバシー', feedback:'ご意見を送る', fbSubj:'Singreadyへのご意見', lkGuide:'使い方 (英語)', lkWarm:'ウォームアップガイド (英語)', lkFaq:'FAQ (英語)' }, zh:{ privacy:'隐私说明', feedback:'意见反馈', fbSubj:'Singready 意见反馈', lkGuide:'使用方法 (英文)', lkWarm:'热身指南 (英文)', lkFaq:'常见问题 (英文)' }, es:{ privacy:'Privacidad', feedback:'Enviar comentarios', fbSubj:'Comentarios sobre Singready', lkGuide:'Cómo usar (inglés)', lkWarm:'Guía de calentamiento (inglés)', lkFaq:'Preguntas frecuentes (inglés)' } };
+const PRIV_T = { ko:{ privacy:'개인정보 안내', feedback:'의견 보내기', fbSubj:'싱레디 의견', lkGuide:'사용법', lkWarm:'목풀기 가이드', lkFaq:'자주 묻는 질문', lkAbout:'소개·문의' }, en:{ privacy:'Privacy', feedback:'Send feedback', fbSubj:'Singready feedback', lkGuide:'How to use', lkWarm:'Warm-up guide', lkFaq:'FAQ', lkAbout:'About' }, ja:{ privacy:'プライバシー', feedback:'ご意見を送る', fbSubj:'Singreadyへのご意見', lkGuide:'使い方 (英語)', lkWarm:'ウォームアップガイド (英語)', lkFaq:'FAQ (英語)', lkAbout:'Singreadyについて (英語)' }, zh:{ privacy:'隐私说明', feedback:'意见反馈', fbSubj:'Singready 意见反馈', lkGuide:'使用方法 (英文)', lkWarm:'热身指南 (英文)', lkFaq:'常见问题 (英文)', lkAbout:'关于 (英文)' }, es:{ privacy:'Privacidad', feedback:'Enviar comentarios', fbSubj:'Comentarios sobre Singready', lkGuide:'Cómo usar (inglés)', lkWarm:'Guía de calentamiento (inglés)', lkFaq:'Preguntas frecuentes (inglés)', lkAbout:'Acerca de (inglés)' } };
 const CONTACT = 'alexlim0750@gmail.com';
 Object.keys(EXTRA).forEach(l => Object.assign(T[l], EXTRA[l], COMBO[l], SPEED_T[l], VOICE_T[l], SCORE_T[l], AWAY_T[l], LOG_T[l], PRIV_T[l], RES_T[l], BAK_T[l], PLUS_T[l]));
 /* note naming per language */
@@ -1520,10 +1522,8 @@ function renderResult(){
     + `<div><span class="res-l">${keysLbl}</span><span class="res-v">${T_.resN(keysN)}</span></div></div>`
     + keysHtml
     + (e.acc === null ? `<p class="res-note">${T_.resNoMic}</p>` : '')
-    + (bakDue() ? `<div class="res-bak"><p>${T_.bakNudge(bakPending())}</p><div><button type="button" class="btn primary" id="resBakNow">${T_.bakNow}</button><button type="button" class="btn" id="resBakLater">${T_.bakLater}</button></div></div>` : '')
     + `<button type="button" class="res-log" id="resLog">${T_.resLog}<span aria-hidden="true">→</span></button>`;
   box.hidden = false;
-  if ($('resBakNow')) { $('resBakNow').onclick = saveBackup; $('resBakLater').onclick = () => { BK.snooze = Date.now() + 7 * 864e5; saveBK(); renderResult(); renderBakLast(); }; }
   $('resLog').onclick = () => $('logBox').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 function revealResult(){
@@ -1631,7 +1631,7 @@ function renderStatic(){
   $('lang').value = L;
   $('privLink').href = '../privacy/?lang=' + L;
   const gp = L === 'ko' ? '/' : '/en/';
-  $('gdLink').href = gp + 'guide/'; $('wuLink').href = gp + 'warmup/'; $('faqLink').href = gp + 'faq/';
+  $('gdLink').href = gp + 'guide/'; $('wuLink').href = gp + 'warmup/'; $('faqLink').href = gp + 'faq/'; $('abLink').href = '/test' + gp + 'about/';
   $('fbLink').href = 'mailto:' + CONTACT + '?subject=' + encodeURIComponent(t().fbSubj);
   $('stage').setAttribute('aria-label', t().stageAria);
   $('seek').setAttribute('aria-label', t().seekAria);
