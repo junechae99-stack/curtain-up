@@ -1,0 +1,10 @@
+Piano sound / 피아노 소리
+
+Salamander Grand Piano V3 by Alexander Holm
+License: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+Source: https://github.com/sfzinstruments/SalamanderGrandPiano (Yamaha C5, velocity layer 10)
+
+Changes made for Singready (2026-12-31): 22 notes (A1-C7, every minor third),
+mixed to mono, leading silence removed, cut to 4 s with a fade-out, levels matched,
+encoded as 96 kbps MP3. File names are MIDI note numbers.

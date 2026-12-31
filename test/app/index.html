@@ -824,7 +824,7 @@ function ensureAudio(){
   lim.threshold.value = -5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
   const trim = c.createGain(); trim.gain.value = 0.8; // headroom: keeps peaks under about -2 dB so phone speakers don't crackle
   out.connect(lim).connect(trim).connect(c.destination);
-  pianoWaves(c);
+  pianoWaves(c); decodePiano(c);
 }
 /* one piano note right now, for tapping keys and changing the range (works while stopped) */
 function previewNote(m){
@@ -863,7 +863,43 @@ function togglePreview(id){
   pvState = { id, g, timer: setTimeout(() => { if (pvState && pvState.id === id) { pvState = null; markPv(); setTimeout(() => g.disconnect(), 300); } }, (tt - start) * 1000 + 300) };
   markPv();
 }
-/* Piano voice v2 (2026-12-31, boss: "sounds cheap, high notes crack"):
+/* Grand piano (2026-12-31, boss approved #36): real recordings — Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 (credit: /piano/CREDITS.txt, About page).
+   22 notes A1–C7 (every minor third) in /piano/<midi>.mp3; notes in between play the nearest recording a little faster or slower.
+   Until the files are loaded (first second, or if they fail) the synth voice below plays instead, so sound never waits. */
+const PIANO_NOTES = []; for (let m = 33; m <= 96; m += 3) PIANO_NOTES.push(m);
+const PIANO_GAIN = 6.3; // matched to the synth voice (measured: mic off ≈ -10.6 dB, mic on ≈ -26.3 dB while playing — same as the synth), so the level rules stay the same
+let pianoRaw = null, pianoBuf = null, pianoCtx = null;
+function loadPianoRaw(){
+  if (!pianoRaw) pianoRaw = Promise.all(PIANO_NOTES.map(m => fetch('/piano/' + m + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)))
+    .then(list => { const mp = new Map(); list.forEach((b, i) => { if (b) mp.set(PIANO_NOTES[i], b); }); return mp; });
+  return pianoRaw;
+}
+function decodePiano(c){ // decoded once per sound engine (a new one is made after the phone sleeps)
+  if (pianoCtx === c || typeof fetch !== 'function') return; pianoCtx = c; pianoBuf = null;
+  loadPianoRaw().then(mp => Promise.all([...mp].map(([m, b]) => new Promise(ok => {
+    try { c.decodeAudioData(b.slice(0), buf => ok([m, buf]), () => ok(null)); } catch (e) { ok(null); }
+  })))).then(list => {
+    if (pianoCtx !== c) return;
+    const mp = new Map(); list.forEach(x => { if (x) mp.set(x[0], x[1]); });
+    if (mp.size === PIANO_NOTES.length) pianoBuf = mp; // all or nothing: never mix recorded and synth notes in one run
+  });
+}
+if (typeof fetch === 'function') setTimeout(loadPianoRaw, 1200); // fetch the recordings early (about 1.2 MB), after the page has drawn
+function sampleVoice(f, at, dur, vel, dest){
+  const m = 69 + 12 * Math.log2(f / 440);
+  let n = PIANO_NOTES[0]; for (const k of PIANO_NOTES) if (Math.abs(k - m) < Math.abs(n - m)) n = k;
+  const s = ctx.createBufferSource(), g = ctx.createGain(), base = hz(n), end = at + dur, rel = 0.25;
+  s.buffer = pianoBuf.get(n); s.playbackRate.setValueAtTime(f / base, at);
+  const v = vel * PIANO_GAIN;
+  g.gain.setValueAtTime(v, at); g.gain.setValueAtTime(v, end); g.gain.exponentialRampToValueAtTime(0.0001, end + rel);
+  s.connect(g).connect(dest); s.start(at); s.stop(end + rel + 0.05);
+  return { frequency: { exponentialRampToValueAtTime: (x, t) => s.playbackRate.exponentialRampToValueAtTime(x / base, t) } };
+}
+function voiceNode(f, at, dur, vel, sustain, dest){
+  dest = dest || master;
+  return pianoBuf && pianoCtx === ctx ? sampleVoice(f, at, dur, vel, dest) : synthVoice(f, at, dur, vel, sustain, dest);
+}
+/* Synth piano voice v2 (fallback; 2026-12-31, boss: "sounds cheap, high notes crack"):
    two slightly detuned strings (warmth instead of a bare buzz), a bright layer that fades fast after the hammer (a real piano darkens),
    a short hammer knock, and high notes softer and darker (the top of the female range used to sound harsh). Notes fade gently while held. */
 let waveBody = null, waveBright = null, knock = null;
@@ -875,8 +911,7 @@ function pianoWaves(c){
   const n = Math.floor(c.sampleRate * 0.04); knock = c.createBuffer(1, n, c.sampleRate);
   const d = knock.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
 }
-function voiceNode(f, at, dur, vel, sustain, dest){
-  dest = dest || master;
+function synthVoice(f, at, dur, vel, sustain, dest){
   const top = Math.min(1, Math.max(0, (f - 523) / 523));            // 0 up to C5, 1 from C6
   const v = vel * (1 - 0.3 * top), end = at + dur, rel = 0.3 - 0.12 * top;
   const g = ctx.createGain(), tone = ctx.createBiquadFilter();
