@@ -793,18 +793,20 @@ function makePlan(list, [stepUp, stepDown], ease, speed){
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0');
 
 /* ---------- audio ---------- */
-let ctx = null, wave = null, master = null, timer = null, t0 = 0, nextIdx = 0;
+let ctx = null, wave = null, master = null, out = null, timer = null, t0 = 0, nextIdx = 0;
 let P = buildPlan(), state = 'idle', pos = 0;
 /* iPhone uses its call sound path while the mic is on and can stay there afterwards (quiet): say which one we want. The piano also gets its own level while the mic is on. */
 function soundMode(type){ try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) {} }
 const micVol = () => S.micVol >= 0.1 && S.micVol <= 1 ? +S.micVol : 1;
 let quiet = false; // silent while the phone switches its sound path
-const level = () => quiet ? 0.0001 : 0.22 * (mic ? micVol() : 1);
+/* 2026-12-31: piano was too quiet (about -27 dB average). Without the mic it now plays at 0.6 through a limiter (`out`) so chords never distort (~-16 dB average).
+   With the mic on it keeps its own level (0.22 x the 'piano while mic is on' slider): louder piano leaks into the mic. */
+const level = () => quiet ? 0.0001 : mic ? 0.22 * micVol() : 0.6;
 function applyLevel(){ if (master) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.05); }
 let stale = false; // the phone slept or we left the app: iPhone can leave the old sound engine frozen for good, so start a new one on the next tap
 function ensureAudio(){
   if (ctx && (stale || ctx.state === 'interrupted' || ctx.state === 'closed')) {
-    const old = ctx; old.onstatechange = null; ctx = null; master = null;
+    const old = ctx; old.onstatechange = null; ctx = null; master = null; out = null;
     try { old.close().catch(() => {}); } catch (e) {}
   }
   stale = false;
@@ -813,6 +815,9 @@ function ensureAudio(){
   const c = ctx = new (window.AudioContext || window.webkitAudioContext)();
   c.onstatechange = () => { if (c === ctx && c.state !== 'running') pause(); }; // e.g. a phone call takes over the sound
   if (mic) { if (mic.getTracks().some(tr => tr.readyState === 'ended')) micOff(); else listenTo(mic); }
+  out = c.createDynamicsCompressor(); // limiter: catches chord peaks, leaves single notes alone
+  out.threshold.value = -6; out.knee.value = 4; out.ratio.value = 20; out.attack.value = 0.002; out.release.value = 0.2;
+  out.connect(c.destination);
   const amps = [0, 1, 0.55, 0.3, 0.17, 0.1, 0.06];
   wave = ctx.createPeriodicWave(new Float32Array(amps.length), new Float32Array(amps));
 }
@@ -820,7 +825,7 @@ function ensureAudio(){
 function previewNote(m){
   try {
     ensureAudio(); ctx.resume();
-    const g = ctx.createGain(); g.gain.value = level(); g.connect(ctx.destination);
+    const g = ctx.createGain(); g.gain.value = level(); g.connect(out);
     voiceNode(hz(m), ctx.currentTime + 0.02, 0.5, 0.6, 0.35, g);
     setTimeout(() => g.disconnect(), 1500);
   } catch (e) {}
@@ -840,7 +845,7 @@ function togglePreview(id){
   const ex = exById(id); if (!ex) return;
   if (state === 'playing') pause();
   try { ensureAudio(); ctx.resume(); } catch (e) { return; }
-  const g = ctx.createGain(); g.gain.value = level(); g.connect(ctx.destination);
+  const g = ctx.createGain(); g.gain.value = level(); g.connect(out);
   const root = S.low, len = BASE_NOTE / S.speed * (ex.speed || 1), start = ctx.currentTime + 0.05; let tt = start;
   if (ex.art === 'glide') {
     const d = len * 6, n = ex.pat.length - 1, part = d / n;
@@ -906,7 +911,7 @@ function keyAt(p){ let k = 0; P.keys.forEach((kk, i) => { if (kk.t <= p + 0.01) 
 function begin(from){
   if (P.empty) return;
   stopPreview(); silence(); ensureAudio(); ctx.resume();
-  master = ctx.createGain(); master.gain.value = level(); master.connect(ctx.destination);
+  master = ctx.createGain(); master.gain.value = level(); master.connect(out);
   t0 = ctx.currentTime + 0.08 - from;
   nextIdx = P.ev.findIndex(e => e.t >= from - 0.001); if (nextIdx < 0) nextIdx = P.ev.length;
   timer = setInterval(schedule, 40); schedule();
