@@ -799,9 +799,12 @@ let P = buildPlan(), state = 'idle', pos = 0;
 function soundMode(type){ try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) {} }
 const micVol = () => S.micVol >= 0.1 && S.micVol <= 1 ? +S.micVol : 1;
 let quiet = false; // silent while the phone switches its sound path
-/* 2026-12-31: piano was too quiet (about -27 dB average). Without the mic it now plays at 0.6 through a limiter (`out`) so chords never distort (~-16 dB average).
-   With the mic on it keeps its own level (0.22 x the 'piano while mic is on' slider): louder piano leaks into the mic. */
-const level = () => quiet ? 0.0001 : mic ? 0.22 * micVol() : 0.6;
+/* 2026-12-31: piano was too quiet (about -26 dB while playing). Without the mic it now plays at 0.8 through `out` = gentle compressor + limiter,
+   so it is about -11 dB while playing (≈15 dB louder) and chords never distort.
+   With the mic on it keeps its old loudness (0.22 x the 'piano while mic is on' slider): louder piano leaks into the mic.
+   OUT_MAKEUP cancels the compressor's built-in make-up gain (≈ +6.7 dB, measured) so that old loudness stays the same. */
+const OUT_MAKEUP = 2.16;
+const level = () => quiet ? 0.0001 : mic ? 0.22 * micVol() / OUT_MAKEUP : 0.8;
 function applyLevel(){ if (master) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.05); }
 let stale = false; // the phone slept or we left the app: iPhone can leave the old sound engine frozen for good, so start a new one on the next tap
 function ensureAudio(){
@@ -815,9 +818,11 @@ function ensureAudio(){
   const c = ctx = new (window.AudioContext || window.webkitAudioContext)();
   c.onstatechange = () => { if (c === ctx && c.state !== 'running') pause(); }; // e.g. a phone call takes over the sound
   if (mic) { if (mic.getTracks().some(tr => tr.readyState === 'ended')) micOff(); else listenTo(mic); }
-  out = c.createDynamicsCompressor(); // limiter: catches chord peaks, leaves single notes alone
-  out.threshold.value = -6; out.knee.value = 4; out.ratio.value = 20; out.attack.value = 0.002; out.release.value = 0.2;
-  out.connect(c.destination);
+  out = c.createDynamicsCompressor(); // gentle compressor: evens notes out (and adds make-up gain, see OUT_MAKEUP)
+  out.threshold.value = -14; out.knee.value = 6; out.ratio.value = 4; out.attack.value = 0.003; out.release.value = 0.25;
+  const lim = c.createDynamicsCompressor(); // limiter: chord peaks never clip
+  lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
+  out.connect(lim).connect(c.destination);
   const amps = [0, 1, 0.55, 0.3, 0.17, 0.1, 0.06];
   wave = ctx.createPeriodicWave(new Float32Array(amps.length), new Float32Array(amps));
 }
