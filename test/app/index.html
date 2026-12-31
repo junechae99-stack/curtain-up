@@ -799,12 +799,12 @@ let P = buildPlan(), state = 'idle', pos = 0;
 function soundMode(type){ try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) {} }
 const micVol = () => S.micVol >= 0.1 && S.micVol <= 1 ? +S.micVol : 1;
 let quiet = false; // silent while the phone switches its sound path
-/* 2026-12-31: piano was too quiet (about -26 dB while playing). Without the mic it now plays at 0.8 through `out` = gentle compressor + limiter,
+/* 2026-12-31: piano was too quiet (about -26 dB while playing). Without the mic it now plays at 1.0 through `out` = gentle compressor + limiter,
    so it is about -11 dB while playing (≈15 dB louder) and chords never distort.
    With the mic on it keeps its old loudness (0.22 x the 'piano while mic is on' slider): louder piano leaks into the mic.
    OUT_MAKEUP cancels the compressor's built-in make-up gain (≈ +6.7 dB, measured) so that old loudness stays the same. */
 const OUT_MAKEUP = 2.16;
-const level = () => quiet ? 0.0001 : mic ? 0.22 * micVol() / OUT_MAKEUP : 0.8;
+const level = () => quiet ? 0.0001 : mic ? 0.22 * micVol() / OUT_MAKEUP : 1.0;
 function applyLevel(){ if (master) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.05); }
 let stale = false; // the phone slept or we left the app: iPhone can leave the old sound engine frozen for good, so start a new one on the next tap
 function ensureAudio(){
@@ -823,7 +823,8 @@ function ensureAudio(){
   const lim = c.createDynamicsCompressor(); // limiter: chord peaks never clip
   lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
   out.connect(lim).connect(c.destination);
-  const amps = [0, 1, 0.55, 0.3, 0.17, 0.1, 0.06];
+  // 2026-12-31: stronger upper harmonics — phone speakers barely play below ~500 Hz, so low voices' piano was hard to hear (+3 to +5 dB on a phone)
+  const amps = [0, 1, 0.7, 0.5, 0.35, 0.25, 0.18, 0.12, 0.08];
   wave = ctx.createPeriodicWave(new Float32Array(amps.length), new Float32Array(amps));
 }
 /* one piano note right now, for tapping keys and changing the range (works while stopped) */
