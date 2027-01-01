@@ -812,7 +812,7 @@ function ensureAudio(){
     const old = ctx; old.onstatechange = null; ctx = null; master = null; out = null;
     try { old.close().catch(() => {}); } catch (e) {}
   }
-  stale = false;
+  stale = false; loadPiano();
   soundMode(mic ? 'play-and-record' : 'playback');
   if (ctx) return;
   const c = ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -824,7 +824,12 @@ function ensureAudio(){
   lim.threshold.value = -5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
   const trim = c.createGain(); trim.gain.value = 0.8; // headroom: keeps peaks under about -2 dB so phone speakers don't crackle
   out.connect(lim).connect(trim).connect(c.destination);
-  pianoWaves(c); decodePiano(c);
+  pianoWaves(c);
+}
+/* a tap that should have made a sound: if the phone's sound clock did not move, start a new engine on the next tap */
+function checkSound(){
+  const c = ctx, at = c.currentTime;
+  setTimeout(() => { if (c === ctx && state !== 'playing' && c.currentTime <= at) stale = true; }, 900);
 }
 /* one piano note right now, for tapping keys and changing the range (works while stopped) */
 function previewNote(m){
@@ -832,7 +837,7 @@ function previewNote(m){
     ensureAudio(); ctx.resume();
     const g = ctx.createGain(); g.gain.value = level(); g.connect(out);
     voiceNode(hz(m), ctx.currentTime + 0.02, 0.5, 0.6, 0.35, g);
-    setTimeout(() => g.disconnect(), 1500);
+    setTimeout(() => g.disconnect(), 2500); checkSound();
   } catch (e) {}
 }
 /* preview: the exercise's pattern once, on your starting key, before you start it (no chord, no mic) */
@@ -860,34 +865,56 @@ function togglePreview(id){
     const last = i === ex.pat.length - 1, dur = ex.art === 'staccato' ? Math.min(len * 0.45, 0.2) : (last ? len * 2 : len * 0.92);
     voiceNode(hz(root + iv), tt, dur, 0.6, 0.35, g); tt += last ? len * 2 : len;
   });
+  checkSound();
   pvState = { id, g, timer: setTimeout(() => { if (pvState && pvState.id === id) { pvState = null; markPv(); setTimeout(() => g.disconnect(), 300); } }, (tt - start) * 1000 + 300) };
   markPv();
 }
 /* Grand piano (2026-12-31, boss approved #36): real recordings — Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 (credit: /piano/CREDITS.txt, About page).
    22 notes A1–C7 (every minor third) in /piano/<midi>.mp3; notes in between play the nearest recording a little faster or slower.
-   Until the files are loaded (first second, or if they fail) the synth voice below plays instead, so sound never waits. */
+   Until the files are loaded (first second, or if they fail) the synth voice below plays instead, so sound never waits.
+   2027-01-01 (boss: every key must sound, always): each recording is checked after decoding (an empty or silent one counts as missing), missing ones are fetched again,
+   and meanwhile the nearest good recording covers that key. Decoded recordings are kept when the sound engine is rebuilt after the phone sleeps. */
 const PIANO_NOTES = []; for (let m = 33; m <= 96; m += 3) PIANO_NOTES.push(m);
 const PIANO_GAIN = 6.3; // matched to the synth voice (measured: mic off ≈ -10.6 dB, mic on ≈ -26.3 dB while playing — same as the synth), so the level rules stay the same
-let pianoRaw = null, pianoBuf = null, pianoCtx = null;
-function loadPianoRaw(){
-  if (!pianoRaw) pianoRaw = Promise.all(PIANO_NOTES.map(m => fetch('/piano/' + m + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)))
-    .then(list => { const mp = new Map(); list.forEach((b, i) => { if (b) mp.set(PIANO_NOTES[i], b); }); return mp; });
-  return pianoRaw;
+const pianoBuf = new Map(); // midi -> good recording
+let pianoOn = false, pianoBusy = false, pianoNext = 0;
+const nearestRec = m => { let n = null; for (const k of pianoBuf.keys()) if (n === null || Math.abs(k - m) < Math.abs(n - m)) n = k; return n; };
+const pianoCovers = () => PIANO_NOTES.every(m => { const n = nearestRec(m); return n !== null && Math.abs(n - m) <= 6; }); // at most two neighbours missing: re-pitching that far still sounds like a piano
+const giveUp = (ms, job) => new Promise(ok => { const id = setTimeout(() => ok(null), ms); job.then(x => { clearTimeout(id); ok(x); }, () => { clearTimeout(id); ok(null); }); });
+function goodRecording(buf){
+  if (!buf || buf.duration < 1) return false;
+  const d = buf.getChannelData(0), n = Math.min(d.length, Math.floor(buf.sampleRate * 0.3)); let peak = 0;
+  for (let i = 0; i < n; i += 3) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
+  return peak > 0.02; // the real ones are all far above this
 }
-function decodePiano(c){ // decoded once per sound engine (a new one is made after the phone sleeps)
-  if (pianoCtx === c || typeof fetch !== 'function') return; pianoCtx = c; pianoBuf = null;
-  loadPianoRaw().then(mp => Promise.all([...mp].map(([m, b]) => new Promise(ok => {
-    try { c.decodeAudioData(b.slice(0), buf => ok([m, buf]), () => ok(null)); } catch (e) { ok(null); }
-  })))).then(list => {
-    if (pianoCtx !== c) return;
-    const mp = new Map(); list.forEach(x => { if (x) mp.set(x[0], x[1]); });
-    if (mp.size === PIANO_NOTES.length) pianoBuf = mp; // all or nothing: never mix recorded and synth notes in one run
-  });
+async function loadRecording(m, dec, again){
+  const stop = typeof AbortController === 'function' ? new AbortController() : null;
+  const b = await giveUp(15000, fetch('/piano/' + m + '.mp3', { cache: again ? 'reload' : 'default', signal: stop ? stop.signal : undefined }).then(r => r.ok ? r.arrayBuffer() : null));
+  if (!b) { if (stop) stop.abort(); return; } // a stuck download must not block the next try
+  const buf = await giveUp(8000, new Promise((ok, no) => { const q = dec.decodeAudioData(b, ok, no); if (q && q.catch) q.catch(no); }));
+  if (goodRecording(buf)) pianoBuf.set(m, buf);
 }
-if (typeof fetch === 'function') setTimeout(loadPianoRaw, 1200); // fetch the recordings early (about 1.2 MB), after the page has drawn
+async function loadPiano(){ // safe to call any time: does nothing when complete, busy, or tried a moment ago
+  if (pianoBusy || pianoBuf.size === PIANO_NOTES.length || typeof fetch !== 'function' || performance.now() < pianoNext) return;
+  pianoBusy = true;
+  try {
+    const mid = (S.low + S.top) / 2;
+    for (let round = 0; round < 3 && pianoBuf.size < PIANO_NOTES.length; round++) {
+      if (round) await new Promise(ok => setTimeout(ok, 1500 * round));
+      let dec = null; try { dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100); } catch (e) {}
+      if (!dec || (round === 2 && ctx)) dec = ctx; // last try: the other decoder
+      if (!dec) break;
+      const todo = PIANO_NOTES.filter(m => !pianoBuf.has(m)).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)); // the singer's own range first
+      await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) { try { await loadRecording(todo.shift(), dec, round > 0); } catch (e) {} } })); // four at a time: easy on slow phones
+      pianoOn = pianoCovers();
+    }
+  } finally { pianoBusy = false; pianoNext = performance.now() + 10000; }
+}
+if (typeof fetch === 'function') setTimeout(loadPiano, 1200); // fetch the recordings early (about 1.2 MB), after the page has drawn
+window.addEventListener('online', () => { pianoNext = 0; loadPiano(); });
 function sampleVoice(f, at, dur, vel, dest){
   const m = 69 + 12 * Math.log2(f / 440);
-  let n = PIANO_NOTES[0]; for (const k of PIANO_NOTES) if (Math.abs(k - m) < Math.abs(n - m)) n = k;
+  const n = nearestRec(m);
   const s = ctx.createBufferSource(), g = ctx.createGain(), base = hz(n), end = at + dur, rel = 0.25;
   s.buffer = pianoBuf.get(n); s.playbackRate.setValueAtTime(f / base, at);
   const v = vel * PIANO_GAIN;
@@ -897,7 +924,8 @@ function sampleVoice(f, at, dur, vel, dest){
 }
 function voiceNode(f, at, dur, vel, sustain, dest){
   dest = dest || master;
-  return pianoBuf && pianoCtx === ctx ? sampleVoice(f, at, dur, vel, dest) : synthVoice(f, at, dur, vel, sustain, dest);
+  if (pianoOn) { try { return sampleVoice(f, at, dur, vel, dest); } catch (e) {} } // whatever goes wrong, the note still sounds
+  return synthVoice(f, at, dur, vel, sustain, dest);
 }
 /* Synth piano voice v2 (fallback; 2026-12-31, boss: "sounds cheap, high notes crack"):
    two slightly detuned strings (warmth instead of a bare buzz), a bright layer that fades fast after the hammer (a real piano darkens),
